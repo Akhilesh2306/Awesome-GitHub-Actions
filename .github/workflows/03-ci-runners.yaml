@@ -3,12 +3,26 @@ name: 03 - Understanding Runners
 on: push
 
 jobs:
-    runner-info-job:
+    ubuntu-runner-job:
         runs-on: ubuntu-latest
+
         steps:
-            - name: Print Runner details
+            - name: Print Ubuntu Runner details
               run: |
-                  echo "Workflow is executed on GitHub hosted runner"
+                  echo "Workflow is executed on GitHub-hosted Ubuntu runner"
+                  echo "Runner name: $RUNNER_NAME"
+                  echo "Runner OS: $RUNNER_OS"
+                  echo "Runner Architecture: $RUNNER_ARCH"
+                  echo "Runner Env: $RUNNER_ENVIRONMENT"
+
+    windows-runner-job:
+        runs-on: windows-latest
+
+        steps:
+            - name: Print Windows Runner details
+              shell: bash
+              run: |
+                  echo "Workflow is executed on GitHub-hosted Windows runner"
                   echo "Runner name: $RUNNER_NAME"
                   echo "Runner OS: $RUNNER_OS"
                   echo "Runner Architecture: $RUNNER_ARCH"

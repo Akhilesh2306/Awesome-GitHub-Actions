@@ -7,9 +7,7 @@ on:
       - "feature/*"
 
     paths:
-      - "app/**"
-      - "docker/**"
-      - ".github/workflows/**"
+      - "03-filters-variables-expressions-contexts/**"
 
   pull_request:
     types:

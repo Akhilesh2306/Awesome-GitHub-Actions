@@ -11,14 +11,14 @@ jobs:
       # Step 1: Checkout source code
       - name: Checkout Repository
         uses: actions/checkout@v6
-      
+
       # Step 2: Authenticate with DockerHub
       - name: DockerHub Login
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_SECRET }}
-      
+
       # Step 3: Setup Docker Buildx
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -30,8 +30,8 @@ jobs:
           context: .
           push: true
           tags: |
-            humpylabs/devops-playground:demo-flask-app-v1.0.1
-      
+            humpylabs/devops-playground:demo-flask-app-v1.0.1 ./02-actions
+
       # Step 5: Run the container
       - name: Run Container
         run: |
@@ -40,13 +40,13 @@ jobs:
             -p 5000:5000
             --name demo-flask-container \
             humpylabs/devops-playground:demo-flask-app-v1.0.1
-      
-      # Step 6: Perform smoke test 
+
+      # Step 6: Perform smoke test
       - name: Smoke Test
         run: |
           curl --fail --retry 10 --retry-connrefused \
                --retry-delay 2 http://localhost:5000
-      
+
       # Step 7: Print logs if something fails
       - name: Container Logs
         if: failure()

@@ -1,68 +1,35 @@
-name: 02 - Flask Demo App CI Workflow
+name: 01 - Demo | Production Workflow Trigger
 
 on:
   push:
+    branches:
+      - "develop"
+      - "feature/*"
+
+    paths:
+      - "app/**"
+      - "docker/**"
+      - ".github/workflows/**"
+
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - closed
+      - ready_for_review
+
+    branches:
+      - "main"
 
 jobs:
-  flask-ci-job:
+  validation-job:
     runs-on: ubuntu-latest
 
     steps:
-      # Step 1: Checkout source code
-      - name: Checkout Repository
-        uses: actions/checkout@v6
-
-      # Step 2: Authenticate with DockerHub
-      - name: DockerHub Login
-        uses: docker/login-action@v4
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_SECRET }}
-
-      # Step 3: Setup Docker Buildx
-      - name: Setup Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      # Step 4: Buid and Push container image
-      - name: Build and Push Image
-        uses: docker/build-push-action@v7
-        with:
-          context: ./02-actions
-          push: true
-          tags: |
-            humpylabs/devops-playground:demo-flask-app-v1.0.1
-
-      # Step 5: Run the container
-      - name: Run Container
+      - name: Print Workflow Context 
         run: |
-          docker run -d \
-            --pull=always \
-            -p 5000:5000 \
-            --name demo-flask-container \
-            humpylabs/devops-playground:demo-flask-app-v1.0.1
-
-      # Step 6: Perform smoke test
-      - name: Smoke Test
-        run: |
-          echo "Checking Flask application health..."
-
-          curl --fail --retry 10 --retry-all-errors \
-              --retry-delay 2 \
-              http://localhost:5000/health
-
-      # Step 7: Print logs if something fails
-      - name: Container Diagnostics
-        if: failure()
-        run: |
-          echo "========== CONTAINER STATUS =========="
-          docker ps -a
-
-          echo "========== CONTAINER INSPECT =========="
-          docker inspect demo-flask-container \
-            --format='Status={{.State.Status}} ExitCode={{.State.ExitCode}} Error={{.State.Error}} OOMKilled={{.State.OOMKilled}}'
-
-          echo "========== CONTAINER LOGS =========="
-          docker logs --timestamps demo-flask-container
-
-          echo "========== PORT MAPPING =========="
-          docker port demo-flask-container || true
+          echo "Workflow triggered successfully"
+          echo "Event Type: $GITHUB_EVENT_NAME"
+          echo "Branch: $GITHUB_REF_NAME"
+          echo "Owner: $GITHUB_REPOSITORY_OWNER"

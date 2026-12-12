@@ -27,17 +27,17 @@ jobs:
       - name: Build and Push Image
         uses: docker/build-push-action@v7
         with:
-          context: .
+          context: ./02-actions
           push: true
           tags: |
-            humpylabs/devops-playground:demo-flask-app-v1.0.1 ./02-actions
+            humpylabs/devops-playground:demo-flask-app-v1.0.1
 
       # Step 5: Run the container
       - name: Run Container
         run: |
           docker run -d \
             --pull=always \
-            -p 5000:5000
+            -p 5000:5000 \
             --name demo-flask-container \
             humpylabs/devops-playground:demo-flask-app-v1.0.1
 

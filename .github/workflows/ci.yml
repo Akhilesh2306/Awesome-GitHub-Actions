@@ -1,0 +1,122 @@
+name: Flask App Build Test Publish Workflow
+
+on:
+    push:
+        branches:
+            - main
+            - feature/*
+        paths:
+            - 04-functions/**
+            - .github/workflows/**
+
+    pull_request:
+        branches:
+            - main
+        types:
+            - opened
+            - synchronize
+            - ready_for_review
+
+env:
+    APP_NAME: test-flask-app
+    DOCKERHUB_USERNAME: humpylabs
+    DOCKERHUB_REPOSITORY_NAME: devops-playground
+
+jobs:
+    test-flask-app-job:
+        runs-on: ubuntu-latest
+
+        if: ${{ (github.event_name == 'push' && startsWith(github.ref_name, 'feature/')) || (github.event_name == 'pull_request' && github.base_ref == 'main' && !contains(github.event.pull_request.title, 'WIP')) }}
+
+        steps:
+            # Step 1: Checkout the repository
+            - name: Checkout Repository
+              uses: actions/checkout@v6
+
+            # Step 2: Dynamic Image Tag
+            - name: Generate Dynamic Image Tag
+              id: generate-image-tag
+              run: |
+                  echo "image_tag=v${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
+
+            # Step 3: Display Build Information
+            - name: Display Build Information
+              run: |
+                  echo "Application: $APP_NAME"
+                  echo "Repository: $GITHUB_REPOSITORY"
+                  echo "Actor: $GITHUB_ACTOR"
+                  echo "Branch: $GITHUB_REF_NAME"
+                  echo "Image Tag: ${{ steps.generate-image-tag.outputs.image_tag }}"
+
+            # Step 4: DockerHub Login
+            - name: Login to Docker Hub
+              uses: docker/login-action@v4
+              with:
+                  username: ${{ env.DOCKERHUB_USERNAME }}
+                  password: ${{ secrets.DOCKERHUB_SECRET }}
+
+            # Step 5: Setup Docker Buildx
+            - name: Setup Docker Buildx
+              uses: docker/setup-buildx-action@v4
+
+            # Step 6: Buid the container image
+            - name: Build Docker Image
+              uses: docker/build-push-action@v7
+              with:
+                  context: ./04-functions/app
+                  push: false
+                  load: true
+                  tags: |
+                      ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APP_NAME }}-${{ steps.generate-image-tag.outputs.image_tag }}
+
+            # Step 7: Run Container
+            - name: Run the Container
+              env:
+                  IMAGE_TAG: ${{ steps.generate-image-tag.outputs.image_tag }}
+              run: |
+                  docker run -d \
+                  -p 5000:5000 \
+                  --name test-flask-container \
+                  $DOCKERHUB_USERNAME/$DOCKERHUB_REPOSITORY_NAME:$APP_NAME-$IMAGE_TAG
+
+            # Step 8: Smoke Test the Application
+            - name: Smoke Test the Application
+              run: |
+                  echo "Checking Flask application health..."
+
+                  echo ""
+
+                  curl --fail --retry 10 --retry-all-errors \
+                  --retry-delay 2 \
+                  http://localhost:5000
+
+                  curl --fail --retry 10 --retry-all-errors \
+                  --retry-delay 2 \
+                  http://localhost:5000/health
+
+            # Step 9: Push the Container image
+            - name: Push the Container Image to DockerHub
+              if: ${{ success() }}
+              env:
+                  IMAGE_TAG: ${{ steps.generate-image-tag.outputs.image_tag }}
+              run: |
+                  docker push $DOCKERHUB_USERNAME/$DOCKERHUB_REPOSITORY_NAME:$APP_NAME-$IMAGE_TAG
+
+            # Step 10: Collect the Container logs
+            - name: Container Diagnostic Logs
+              if: ${{ failure() }}
+              run: |
+                  echo "========== CONTAINER STATUS =========="
+                  docker ps -a
+
+                  echo "========== PORT MAPPING =========="
+                  docker port test-flask-container || true
+
+                  echo "========== CONTAINER LOGS =========="
+                  docker logs --timestamps test-flask-container
+
+            # Step 11: Cleanup the Container
+            - name: Cleanup Container
+              if: ${{ always() }}
+              run: |
+                  docker rm -f test-flask-container || true

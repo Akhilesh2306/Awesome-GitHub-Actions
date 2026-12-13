@@ -1,33 +1,61 @@
-name: 01 - Demo | Production Workflow Trigger
+name: 02 - Demo | Expressions Variables Contexts
 
 on:
   push:
     branches:
-      - "develop"
-      - "feature/*"
+      - main
+      - feature/*
 
-    paths:
-      - "03-filters-variables-expressions-contexts/**"
-
-  pull_request:
-    types:
-      - opened
-      - synchronize
-      - reopened
-      - closed
-      - ready_for_review
-
-    branches:
-      - "main"
+env:
+  APPLICATION_NAME: payment-service
+  DEPLOYMENT_ENVIRONMENT: production
+  AWS_REGION: ap-south-1
 
 jobs:
-  validation-job:
+  demo-job:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Print Workflow Context 
+      - name: Print Variables Contexts and Expressions
         run: |
-          echo "Workflow triggered successfully"
-          echo "Event Type: $GITHUB_EVENT_NAME"
-          echo "Branch: $GITHUB_REF_NAME"
-          echo "Owner: $GITHUB_REPOSITORY_OWNER"
+          echo "========== DEFAULT VARIABLES =========="
+          echo "Event Name: $GITHUB_EVENT_NAME"
+          echo "Branch Name: $GITHUB_REF_NAME"
+          echo "Commit SHA: $GITHUB_SHA"
+          echo "Runner OS: $RUNNER_OS"
+
+          echo ""
+
+          echo "========== CUSTOM VARIABLES =========="
+          echo "Application Name: $APPLICATION_NAME"
+          echo "Deployment Environment: $DEPLOYMENT_ENVIRONMENT"
+          echo "AWS Region: $AWS_REGION"
+
+          echo ""
+
+          echo "========== CONTEXT VALUES =========="
+          echo "Repository: ${{ github.repository }}"
+          echo "Actor: ${{ github.actor }}"
+          echo "Workflow: ${{ github.workflow }}"
+          echo "Runner OS Context: ${{ runner.os }}"
+
+          echo ""
+
+          echo "========== CONTEXT VS VARIABLES =========="
+          echo "Context Ref: ${{ github.ref }}"
+          echo "Variable Ref: $GITHUB_REF"
+
+          echo ""
+
+          echo "Is Main branch: ${{ github.ref == 'refs/heads/main' }}"
+          echo "Is Feature branch: ${{ startsWith(github.ref_name, 'feature/') }}"
+
+      - name: Demonstrate Feature Branch Condition
+        if: ${{ startsWith(github.ref_name, 'feature/') }}
+        run: |
+          echo "Feature branch detected successfully"
+
+      - name: Demonstrate Main Branch Condition
+        if: ${{ github.ref == 'refs/heads/main' }}
+        run: |
+          echo "Main branch deployment logic triggered"

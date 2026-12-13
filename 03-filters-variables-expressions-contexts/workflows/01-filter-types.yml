@@ -1,0 +1,33 @@
+name: 01 - Demo | Production Workflow Trigger
+
+on:
+  push:
+    branches:
+      - "develop"
+      - "feature/*"
+
+    paths:
+      - "03-filters-variables-expressions-contexts/**"
+
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - closed
+      - ready_for_review
+
+    branches:
+      - "main"
+
+jobs:
+  validation-job:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Print Workflow Context
+        run: |
+          echo "Workflow triggered successfully"
+          echo "Event Type: $GITHUB_EVENT_NAME"
+          echo "Branch: $GITHUB_REF_NAME"
+          echo "Owner: $GITHUB_REPOSITORY_OWNER"

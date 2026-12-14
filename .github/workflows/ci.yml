@@ -1,86 +1,105 @@
-name: Flask App Build Test Publish Workflow
+name: Type 1 - Workflow Inputs Demo
 
 on:
-    push:
-        branches:
-            - main
-            - feature/*
-        paths:
-            - 04-functions/**
-            - .github/workflows/**
+    workflow_dispatch:
+        inputs:
+            environment:
+                description: Deployment environment
+                required: true
+                type: choice
+                default: dev
+                options:
+                    - dev
+                    - uat
+                    - prod
 
-    pull_request:
-        branches:
-            - main
-        types:
-            - opened
-            - synchronize
-            - ready_for_review
+            perform_smoke_test:
+                description: Execute Smoke Test
+                required: true
+                type: boolean
+                default: true
 
 env:
-    APP_NAME: test-flask-app
+    APPLICATION_NAME: test-flask-app
     DOCKERHUB_USERNAME: humpylabs
     DOCKERHUB_REPOSITORY_NAME: devops-playground
+    IMAGE_TAG: v1.0.0
 
 jobs:
-    test-flask-app-job:
+    workflow-input-job:
         runs-on: ubuntu-latest
 
-        if: ${{ (github.event_name == 'push' && startsWith(github.ref_name, 'feature/')) || (github.event_name == 'pull_request' && github.base_ref == 'main' && !contains(github.event.pull_request.title, 'WIP')) }}
-
         steps:
-            # Step 1: Checkout the repository
-            - name: Checkout Repository
+            # Step 1 - Checkout the Repository
+            - name: 1-Checkout Repository
               uses: actions/checkout@v6
 
-            # Step 2: Dynamic Image Tag
-            - name: Generate Dynamic Image Tag
-              id: generate-image-tag
+            # Step 2: Display Input Values
+            - name: 2-Display Input Values
               run: |
-                  echo "image_tag=v${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
+                  echo "Environment: ${{ inputs.environment }}"
+                  echo "Perform Smoke Test: ${{ inputs.perform_smoke_test }}"
 
             # Step 3: Display Build Information
-            - name: Display Build Information
+            - name: 3-Display Build Information
               run: |
                   echo "Application: $APP_NAME"
                   echo "Repository: $GITHUB_REPOSITORY"
                   echo "Actor: $GITHUB_ACTOR"
                   echo "Branch: $GITHUB_REF_NAME"
-                  echo "Image Tag: ${{ steps.generate-image-tag.outputs.image_tag }}"
+                  echo "Image Tag: $IMAGE_TAG"
 
-            # Step 4: DockerHub Login
-            - name: Login to Docker Hub
+            # Step 4: Setup Docker Buildx
+            - name: 4-Setup Docker Buildx
+              uses: docker/setup-buildx-action@v4
+
+            # Step 5: Buid the container image
+            - name: 5-Build Docker Image
+              uses: docker/build-push-action@v7
+              with:
+                  context: ./05-inputs/app
+                  push: false
+                  load: true
+                  tags: |
+                      ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APPLICATION_NAME }}-${{ env.IMAGE_TAG }}
+
+            # Step 6: QA Validation
+            - name: 6-QA Validation
+              if: ${{ inputs.environment == 'uat' }}
+              run: |
+                  echo "Running QA validation checks..."
+                  echo "Running security validation..."
+                  echo "Running integration validation..."
+                  echo "QA validation completed successfully."
+
+            # Step 7: DockerHub Login
+            - name: 7-Login to Docker Hub
+              if: ${{ inputs.environment != 'dev' }}
               uses: docker/login-action@v4
               with:
                   username: ${{ env.DOCKERHUB_USERNAME }}
                   password: ${{ secrets.DOCKERHUB_SECRET }}
 
-            # Step 5: Setup Docker Buildx
-            - name: Setup Docker Buildx
-              uses: docker/setup-buildx-action@v4
-
-            # Step 6: Buid the container image
-            - name: Build Docker Image
+            # Step 8: Push Docker Image
+            - name: 8-Push Docker Image
+              if: ${{ inputs.environment != 'dev' }}
               uses: docker/build-push-action@v7
               with:
-                  context: ./04-functions/app
-                  push: false
-                  load: true
-                  tags: |
-                      ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APP_NAME }}-${{ steps.generate-image-tag.outputs.image_tag }}
+                  context: ./05-inputs/app
+                  push: true
+                  tags: ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APPLICATION_NAME }}-${{ env.IMAGE_TAG }}
 
-            # Step 7: Run Container
-            - name: Run the Container
-              env:
-                  IMAGE_TAG: ${{ steps.generate-image-tag.outputs.image_tag }}
+            # Step 9: Run Container
+            - name: 9-Run Container
               run: |
                   docker run -d \
                   -p 5000:5000 \
                   --name test-flask-container \
-                  $DOCKERHUB_USERNAME/$DOCKERHUB_REPOSITORY_NAME:$APP_NAME-$IMAGE_TAG
+                  ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APPLICATION_NAME }}-${{ env.IMAGE_TAG }}
 
-            # Step 8: Smoke Test the Application
-            - name: Smoke Test the Application
+            # Step 10: Smoke Test the Application
+            - name: 10-Smoke Test the Application
+              if: ${{ inputs.perform_smoke_test }}
               run: |
                   echo "Checking Flask application health..."
 
@@ -94,29 +113,19 @@ jobs:
                   --retry-delay 2 \
                   http://localhost:5000/health
 
-            # Step 9: Push the Container image
-            - name: Push the Container Image to DockerHub
-              if: ${{ success() }}
-              env:
-                  IMAGE_TAG: ${{ steps.generate-image-tag.outputs.image_tag }}
+                  echo ""
+
+                  echo "Smoke test completed successfully!"
+
+            # Step 11: Deploy to Kubernetes
+            - name: 11-Deploy to Kubernetes
+              if: ${{ inputs.environment == 'prod' }}
               run: |
-                  docker push $DOCKERHUB_USERNAME/$DOCKERHUB_REPOSITORY_NAME:$APP_NAME-$IMAGE_TAG
+                  echo "Deploying application to Production Kubernetes Cluster..."
+                  echo "Production deployment completed successfully."
 
-            # Step 10: Collect the Container logs
-            - name: Container Diagnostic Logs
-              if: ${{ failure() }}
-              run: |
-                  echo "========== CONTAINER STATUS =========="
-                  docker ps -a
-
-                  echo "========== PORT MAPPING =========="
-                  docker port test-flask-container || true
-
-                  echo "========== CONTAINER LOGS =========="
-                  docker logs --timestamps test-flask-container
-
-            # Step 11: Cleanup the Container
-            - name: Cleanup Container
+            # Step 12: Cleanup the Container
+            - name: 12-Cleanup Container
               if: ${{ always() }}
               run: |
                   docker rm -f test-flask-container || true

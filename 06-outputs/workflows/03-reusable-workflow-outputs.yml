@@ -1,7 +1,11 @@
-name: 02 - Job Outpus Demo
+name: Centralized Deployment Workflow 
 
 on:
-    workflow_dispatch:
+    workflow_call:
+        outputs:
+            deployment_url:
+                description: Deployment URL
+                value: ${{ jobs.deploy-job.outputs.deployment_url }}
 
 jobs:
     deploy-job:
@@ -17,15 +21,4 @@ jobs:
 
         outputs:
             deployment_url: ${{ steps.deploy.outputs.deployment_url }}
-
-    notification-job:
-        runs-on: ubuntu-latest
-
-        needs: deploy-job
-
-        steps:
-            - name: Send Notification
-              run: |
-                  echo "Sending Notification..."
-                  echo "Application URL: ${{ needs.deploy-job.outputs.deployment_url }}"
-                  echo "Notification sent successfully!"
+ 

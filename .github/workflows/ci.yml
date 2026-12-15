@@ -1,42 +1,24 @@
-name: Type 2 | Reusable Workflow Demo
+name: Centralized Deployment Workflow
 
 on:
     workflow_call:
-        inputs:
-            application_name:
-                required: true
-                type: string
-
-            run_security_scan:
-                required: true
-                type: boolean
-
-            replicas:
-                required: true
-                type: number
+        outputs:
+            deployment_url:
+                description: Deployment URL
+                value: ${{ jobs.deploy-job.outputs.deployment_url }}
 
 jobs:
-    reusable-workflow-job:
+    deploy-job:
         runs-on: ubuntu-latest
 
         steps:
-            - name: Display Deployment Parameters
-              run: |
-                  echo "Application Name: ${{ inputs.application_name }}"
-                  echo "Run Security Scan: ${{ inputs.run_security_scan }}"
-                  echo "Replicas: ${{ inputs.replicas }}"
-
-            - name: Security Validation
-              if: ${{ inputs.run_security_scan }}
-              run: |
-                  echo "Running Security Scan"
-                  echo "No critical vulnerabilities found"
-
             - name: Deploy Application
+              id: deploy
               run: |
-                  echo "Deploying the ${{ inputs.application_name }}"
-                  echo "Desired Replicas: ${{ inputs.replicas }}"
+                  echo "Deploying Application..."
+                  sleep 5
+                  echo "deployment_url=https://humpylabs-dev.net" >> $GITHUB_OUTPUT
 
-            - name: Deployment Complete
-              run: |
-                  echo "Deployment completed successfully!"
+        outputs:
+            deployment_url: ${{ steps.deploy.outputs.deployment_url }}
+ 

@@ -1,11 +1,11 @@
-name: 04 - Calling Workflow Outputs Demo
+name: 03 - Reusable Workflow Outputs Demo
 
 on:
     workflow_dispatch:
 
 jobs:
     deploy-job:
-        uses: ./.github/workflows/03-reusable-workflow-outputs.yml
+        uses: ./.github/workflows/ci.yml
 
     notification-job:
         runs-on: ubuntu-latest

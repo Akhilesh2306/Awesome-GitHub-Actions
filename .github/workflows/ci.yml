@@ -32,12 +32,12 @@ jobs:
                   tags: |
                       ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APPLICATION_NAME }}-${{ env.IMAGE_TAG }}
 
-            # Step 4 - Run the Container
+# Step 4 - Run the Container
             - name: 04-Run Container
               run: |
-                  docker run -d \ 
-                  -p 5000:5000 \
-                  --name humpylabs-flask-container \
+                  docker run -d
+                  -p 5000:5000
+                  --name humpylabs-flask-container
                   ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APPLICATION_NAME }}-${{ env.IMAGE_TAG }}
 
             # Step 5 - Generate Smoke Test Report

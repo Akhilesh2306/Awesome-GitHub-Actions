@@ -52,7 +52,7 @@ jobs:
               run: |
                   pip install -r 08-matrix-strategy/app/requirements.txt
 
-# Execute the Flask application in the background (Linux only)
+            # Execute the Flask application in the background (Linux only)
             # Windows runners use cmd shell, so this step is Linux-specific
             # Path references the app directory within the matrix-strategy folder
             - name: Execute Application
@@ -70,7 +70,7 @@ jobs:
                   echo "Application executed successfully."
 
                   # Output the current Python version from the matrix
-                  echo "Matrix Python Version: ${{ matrix.python-version }}
+                  echo "Matrix Python Version: ${{ matrix.python-version }}"
 
                   # Display the Python version installed
                   python --version

@@ -1,0 +1,9 @@
+[project]
+name = "learning-github-actions"
+version = "0.1.0"
+description = "Learning repository for GitHub Actions concepts and workflows"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "flask==3.1.1",
+]

@@ -19,6 +19,7 @@ The learning path follows this sequence:
 | [05 - Inputs](/05-inputs) | Workflow inputs, reusable workflows with parameters | `01-inputs-demo.yml`, `02-reusable-workflow-demo.yml`, `03-calling-workflow-deploy-service.yml` | Complete |
 | [06 - Outputs](/06-outputs) | Job outputs, reusable workflows with outputs | `01-step-outputs-demo.yml`, `02-job-outputs-demo.yml`, `03-reusable-workflow-outputs.yml`, `04-calling-workflow-outputs.yml` | Complete |
 | [07 - Artifacts and Caching](/07-artifacts-and-caching) | Docker builds, artifacts, smoke testing, caching | `02-caching-demo.yml` | Complete |
+| [08 - Matrix Strategy](/08-matrix-strategy) | Matrix strategy testing across Python versions and OS | `02-matrix-strategy.yml` | Complete |
 
 ---
 
@@ -89,6 +90,18 @@ This approach allows iterative learning without cluttering the root workflow fil
 - **Pipeline efficiency** - `restore-keys` preserves unchanged dependencies from previous runs, reducing reinstall time
 - **Purpose**: Demonstrates GitHub Actions caching for pip dependencies. Shows how cache keys with hash-based invalidation work, and how `restore-keys` provides fallback cache options. Illustrates the difference between caching (persists between runs) and artifacts (persists within a single run).
 - **Key takeaway**: `actions/cache` persists dependencies between workflow runs on the same runner. Cache keys combine OS and dependency hash for invalidation. `restore-keys` provides backward compatibility. Critical for speeding up CI pipelines by avoiding redundant dependency installations.
+
+### 8. Matrix Strategy Workflow (`02-matrix-strategy.yml`)
+- **Combined matrix**: Tests 2 operating systems (ubuntu-latest, windows-latest) × 3 Python versions (3.11, 3.12, 3.13) = 6 total jobs
+- **`runs-on: ${{ matrix.os }}`**: Each job runs on the OS specified in the matrix
+- **`strategy.matrix.python-version`**: Python version variable referenced throughout the workflow
+- **`if: ${{ runner.os == 'Linux' }}`**: Conditional step execution - Flask application only starts on Linux runners (Windows uses cmd shell, incompatible with `&` background process syntax and `kill $APP_PID`)
+- **`fail-fast: false`**: Ensures all matrix runs complete even if one Python version or OS fails, helpful for learning which combination failed
+- **Dependency installation**: `pip install -r 08-matrix-strategy/app/requirements.txt` installs flask, requests, pytest
+- **Application execution**: Flask app started in background on Linux runners; health checked with curl retry logic
+- **Pipeline output**: Debug Matrix Info step prints Runner OS and Python version for each combination
+- **Purpose**: Demonstrates GitHub Actions matrix strategy for testing across multiple Python versions and operating systems in parallel. Shows how to use combined matrices, conditional step execution via `runner.os`, and `fail-fast: false` for comprehensive testing.
+- **Key takeaway**: Use `strategy.matrix` to define test combinations. Reference matrix variables with `${{ matrix.variable_name }}`. Use `runner.os` for OS-specific logic. `fail-fast: false` ensures all combinations are tested. Conditional steps with `if:` expressions enable OS-specific logic. Critical for cross-platform testing and verifying behavior across different environment combinations.
 
 ---
 

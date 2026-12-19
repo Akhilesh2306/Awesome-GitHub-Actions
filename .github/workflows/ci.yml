@@ -48,9 +48,10 @@ jobs:
 
             # Execute the Flask application in the background
             # Start app.py as a daemon process and capture its PID
+            # Path references the app directory within the matrix-strategy folder
             - name: Execute Application
               run: |
-                  python app.py &
+                  python 08-matrix-strategy/app/app.py &
                   APP_PID=$!
 
                   # Health check: curl the application endpoint with retry logic

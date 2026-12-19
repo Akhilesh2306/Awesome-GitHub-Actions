@@ -75,3 +75,9 @@ yarn-debug.log*
 # ==============================
 .cache/
 .parcel-cache/
+
+# Kilo Agent Manager
+.kilo/
+
+# Claude Code
+.claude/

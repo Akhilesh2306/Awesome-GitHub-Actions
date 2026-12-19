@@ -1,93 +1,83 @@
-name: 01 - Artifacts Demo
+name: 02 - Caching Demo
+    # Demonstrates GitHub Actions caching for pip dependencies
+    # Cache key includes OS and requirements.txt hash for intelligent invalidation
 
 on:
     workflow_dispatch:
-
-env:
-    APPLICATION_NAME: humpylabs-flask-app
-    DOCKERHUB_USERNAME: humpylabs
-    DOCKERHUB_REPOSITORY_NAME: devops-playground
-    IMAGE_TAG: v1.0.2
+      # Triggers the workflow manually from the Actions tab
 
 jobs:
-    app-ci-job:
+    # ------------------------------------------------------------
+    # Build Job: Restores pip cache and installs dependencies
+    # ------------------------------------------------------------
+    build-job:
         runs-on: ubuntu-latest
+        # Runs on the latest Ubuntu runner
 
         steps:
-            # Step 1 - Checkout Repository
-            - name: 01-Checkout Repository
-              uses: actions/checkout@v6
+            # Checkout the repository code to the runner
+            - name: Checkout Repository
+              uses: actions/checkout@v5
 
-            # Step 2 - Setup Docker Buildx
-            - name: 02-Setup Docker Buildx
-              uses: docker/setup-buildx-action@v4
-
-            # Step 3 - Build Container Image
-            - name: 03-Build Container Image
-              uses: docker/build-push-action@v7
+            # Set up Python environment with version 3.13
+            - name: Setup Python
+              uses: actions/setup-python@v7
               with:
-                  context: ./07-artifacts-and-caching/app
-                  push: false
-                  load: true
-                  tags: |
-                      ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APPLICATION_NAME }}-${{ env.IMAGE_TAG }}
+                  python-version: "3.13"
 
-# Step 4 - Run the Container
-            - name: 04-Run Container
-              run: |
-                  docker run -d \
-                  -p 5000:5000 \
-                  --name humpylabs-flask-container \
-                  $DOCKERHUB_USERNAME/$DOCKERHUB_REPOSITORY_NAME:$APPLICATION_NAME-$IMAGE_TAG
-
-            # Step 5 - Generate Smoke Test Report
-            - name: 05-Generate Smoke Test Report
-              run: |
-                  echo "Checking Flask application health..."
-                  echo ""
-                  sleep 5
-
-                  curl --fail --retry 10 --retry-all-errors \
-                      --retry-delay 2 \
-                      http://localhost:5000 > smoke-test-report.txt
-
-                  curl --fail --retry 10 --retry-all-errors \
-                      --retry-delay 2 \
-                      http://localhost:5000/health >> smoke-test-report.txt
-
-            # Step 6 - Export Container Logs
-            - name: 06-Export Container Logs
-              run: |
-                  docker logs humpylabs-flask-container > container-logs.txt
-
-            # Step 7 - Upload the Artifacts
-            - name: 07-Upload Artifacts
-              uses: actions/upload-artifact@v7
+            # Restore pip cache from previous runs
+            # Key combines OS and hash of requirements.txt for invalidation
+            - name: Restore PIP Cache
+              id: pip-cache
+              uses: actions/cache@v5
               with:
-                  name: humpylabs-artifacts
-                  path: |
-                      smoke-test-report.txt
-                      container-logs.txt
+                  path: ~/.cache/pip
+                  key: pip-cache-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
 
-    review-job:
+            # Display whether cache was hit or missed
+            - name: Display Cache Status
+              run: |
+                  echo "Cache Hit: ${{ steps.pip-cache.outputs.cache-hit }}"
+
+            # Install Python dependencies from requirements.txt
+            - name: Install Dependencies
+              run: |
+                  pip install -r requirements.txt
+
+    # ------------------------------------------------------------
+    # Test Job: Depends on build-job and repeats the cache flow
+    # ------------------------------------------------------------
+    test-job:
         runs-on: ubuntu-latest
+        # Executes only after build-job completes successfully
 
-        needs:
-            - app-ci-job
+        needs: build-job
 
         steps:
-            # Step 1 - Download the Artifacts
-            - name: Download Artifacts
-              uses: actions/download-artifact@v8
+            # Checkout the repository code to the runner
+            - name: Checkout Repository
+              uses: actions/checkout@v5
+
+            # Set up Python environment with version 3.13
+            - name: Setup Python
+              uses: actions/setup-python@v6
               with:
-                  name: humpylabs-artifacts
+                  python-version: "3.13"
 
-            # Step 2 - Review the downloaded Artifacts
-            - name: Review Downloaded Artifacts
+            # Restore pip cache from previous runs (same key strategy)
+            - name: Restore PIP Cache
+              id: pip-cache
+              uses: actions/cache@v5
+              with:
+                  path: ~/.cache/pip
+                  key: pip-cache-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+
+            # Display whether cache was hit or missed
+            - name: Display Cache Status
               run: |
-                  echo "===== Smoke Test Report ====="
-                  cat smoke-test-report.txt
+                  echo "Cache Hit: ${{ steps.pip-cache.outputs.cache-hit }}"
 
-                  echo ""
-                  echo "===== Container Logs ====="
-                  cat container-logs.txt
+            # Install Python dependencies from requirements.txt
+            - name: Install Dependencies
+              run: |
+                  pip install -r requirements.txt

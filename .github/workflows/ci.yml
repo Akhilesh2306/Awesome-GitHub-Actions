@@ -1,0 +1,71 @@
+name: 01 - Matrix Strategy Demo
+    # Demonstrates GitHub Actions matrix strategy for testing
+    # Across multiple Python versions in parallel
+
+on:
+    workflow_dispatch:
+      # Triggers the workflow manually from the Actions tab
+
+jobs:
+    test-job:
+        runs-on: ubuntu-latest
+        # Runs on the latest Ubuntu runner
+
+        # ------------------------------------------------------------
+        # Matrix Strategy: Test across multiple Python versions
+        # ------------------------------------------------------------
+        strategy:
+            matrix:
+                python-version:
+                    - "3.11"
+                    - "3.12"
+                    - "3.13"
+            # Don't fail fast: allows all matrix runs to complete
+            # even if one Python version fails (helpful for learning which version failed)
+            fail-fast: false
+
+        steps:
+            # Checkout the repository code to the runner
+            - name: Checkout Repository
+              uses: actions/checkout@v5
+
+            # Set up Python environment with the matrix version
+            # ${{ matrix.python-version }} is automatically replaced for each matrix combination
+            - name: Setup Python
+              uses: actions/setup-python@v7
+              with:
+                  python-version: ${{ matrix.python-version }}
+
+            # Debug step: print which Python version is currently running
+            - name: Debug Matrix Info
+              run: echo "Running Python ${{ matrix.python-version }}"
+
+            # Install Python dependencies from requirements.txt
+            # Path references the app directory within the matrix-strategy folder
+            - name: Install Dependencies
+              run: |
+                  pip install -r 08-matrix-strategy/app/requirements.txt
+
+            # Execute the Flask application in the background
+            # Start app.py as a daemon process and capture its PID
+            - name: Execute Application
+              run: |
+                  python app.py &
+                  APP_PID=$!
+
+                  # Health check: curl the application endpoint with retry logic
+                  # 5 retries with 2-second delay between attempts
+                  curl --fail --retry 5 --retry-all-errors \
+                  --retry-delay 2 \
+                  http://127.0.0.1:5000/health
+
+                  echo "Application executed successfully."
+
+                  # Output the current Python version from the matrix
+                  echo "Matrix Python Version: ${{ matrix.python-version }}"
+
+                  # Display the Python version installed
+                  python --version
+
+                  # Clean up: kill the background Python process
+                  kill $APP_PID

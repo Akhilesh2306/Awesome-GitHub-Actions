@@ -1,15 +1,32 @@
 name: "02-Understanding Events"
+    # Demonstrates different ways a workflow can be triggered
+    # Triggers include manual dispatch, push, pull request, and scheduled cron
 
 on:
     workflow_dispatch:
+      # Allows manual triggering from the Actions tab in GitHub UI
     push:
+      # Triggers on every push to the repository
     pull_request:
+      # Triggers on pull request events
+      types:
+        - opened
+        - synchronize
+        - reopened
+        - closed
+        - ready_for_review
     schedule:
-        - cron: "*/7 * * * *"
+      # Triggers on a cron schedule
+      - cron: "*/7 * * * *"
+        # Runs every 7 minutes (for demonstration purposes)
 
 jobs:
     event-info-job:
         runs-on: ubuntu-latest
+        # Runs on the latest Ubuntu runner hosted by GitHub
+
         steps:
+            # Print the type of event that triggered the workflow
+            # ${{ github.event_name }} gives the event that triggered the workflow
             - name: Print Trigger Event
               run: echo "My trigger is ${{ github.event_name }} event"

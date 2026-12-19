@@ -1,29 +1,39 @@
 name: 03 - Understanding Runners
+    # Demonstrates different types of GitHub-hosted runners available
+    # Runners vary by OS (Linux, Windows, macOS) and architecture
 
-on: push
+on:
+    push:
+      # Triggers on every push to the repository
 
 jobs:
     ubuntu-runner-job:
         runs-on: ubuntu-latest
+        # Executes the job on a GitHub-hosted Ubuntu runner
 
         steps:
+            # Print details about the Ubuntu runner
+            # GitHub provides environment variables for runner information
             - name: Print Ubuntu Runner details
               run: |
-                  echo "Workflow is executed on GitHub-hosted Ubuntu runner"
-                  echo "Runner name: $RUNNER_NAME"
-                  echo "Runner OS: $RUNNER_OS"
-                  echo "Runner Architecture: $RUNNER_ARCH"
-                  echo "Runner Env: $RUNNER_ENVIRONMENT"
+                echo "Workflow is executed on GitHub-hosted Ubuntu runner"
+                echo "Runner name: $RUNNER_NAME"
+                echo "Runner OS: $RUNNER_OS"
+                echo "Runner Architecture: $RUNNER_ARCH"
+                echo "Runner Env: $RUNNER_ENVIRONMENT"
 
     windows-runner-job:
         runs-on: windows-latest
+        # Executes the job on a GitHub-hosted Windows runner
 
         steps:
+            # Print details about the Windows runner
+            # Uses bash shell explicitly for Windows runners
             - name: Print Windows Runner details
               shell: bash
               run: |
-                  echo "Workflow is executed on GitHub-hosted Windows runner"
-                  echo "Runner name: $RUNNER_NAME"
-                  echo "Runner OS: $RUNNER_OS"
-                  echo "Runner Architecture: $RUNNER_ARCH"
-                  echo "Runner Env: $RUNNER_ENVIRONMENT"
+                echo "Workflow is executed on GitHub-hosted Windows runner"
+                echo "Runner name: $RUNNER_NAME"
+                echo "Runner OS: $RUNNER_OS"
+                echo "Runner Architecture: $RUNNER_ARCH"
+                echo "Runner Env: $RUNNER_ENVIRONMENT"

@@ -1,23 +1,31 @@
 name: 01 - Flask Demo App CI Workflow
+    # Continuous Integration workflow for Flask demonstration application
+    # Triggers on push and performs build, container execution, and smoke testing
 
 on:
-  push:
+    push:
+      # Triggers the workflow on every push to the repository
 
 jobs:
-  flask-ci-job:
-    runs-on: ubuntu-latest
+    flask-ci-job:
+        runs-on: ubuntu-latest
+        # Runs the job on the latest Ubuntu runner
 
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v6
+        steps:
+            # Checkout the repository code to the runner
+            - name: Checkout Repository
+              uses: actions/checkout@v6
 
-      - name: Build Docker Image
-        run: docker build -t demo-flask-app:v1.0.0 ./02-actions
+            # Build the Docker image for the Flask application
+            - name: Build Docker Image
+              run: docker build -t demo-flask-app:v1.0.0 ./02-actions
 
-      - name: Run Container
-        run: docker run -d -p 5000:5000 --name demo-flask-container demo-flask-app:v1.0.0
+            # Run the Docker container in detached mode
+            - name: Run Container
+              run: docker run -d -p 5000:5000 --name demo-flask-container demo-flask-app:v1.0.0
 
-      - name: Smoke Test
-        run: |
-          sleep 5
-          curl http://localhost:5000/health
+            # Perform a smoke test to verify the application is running
+            - name: Smoke Test
+              run: |
+                sleep 5
+                curl http://localhost:5000/health

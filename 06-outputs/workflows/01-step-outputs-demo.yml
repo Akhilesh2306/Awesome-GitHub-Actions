@@ -1,12 +1,19 @@
 name: 01 - Step Outpus Demo
+    # Demonstrates how to set and use step outputs in GitHub Actions
+    # Step outputs can be passed between steps within the same job
 
 on:
   workflow_dispatch:
+    # Triggers the workflow manually from the Actions tab
 
 jobs:
   deployment-job:
     runs-on: ubuntu-latest
+    # Runs on the latest Ubuntu runner hosted by GitHub
+
     steps:
+      # Step 1: Deploy the application and capture the deployment URL as an output
+      # The output is saved using $GITHUB_OUTPUT and given the ID "deploy"
       - name: Deploy Application
         id: deploy
         run: |
@@ -14,12 +21,14 @@ jobs:
           sleep 5
           echo "deployment_url=https://humpylabs-dev.net" >> $GITHUB_OUTPUT
 
+      # Step 2: Display the deployment details using the output from step 1
       - name: Display Deployment Details
         run: |
           echo "Application deployed successfully."
           echo "Deployment URL:"
           echo "${{ steps.deploy.outputs.deployment_url }}"
 
+      # Step 3: Send a notification using the deployment URL output
       - name: Send Deployment Notification
         run: |
           echo "Sending Notification..."

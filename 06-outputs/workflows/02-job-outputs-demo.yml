@@ -1,13 +1,19 @@
 name: 02 - Job Outpus Demo
+    # Demonstrates how to pass outputs between jobs using needs/Provides syntax
+    # Job outputs can be accessed via needs.job_id.outputs.output_name
 
 on:
   workflow_dispatch:
+    # Triggers the workflow manually from the Actions tab
 
 jobs:
   deploy-job:
     runs-on: ubuntu-latest
+    # Runs on the latest Ubuntu runner hosted by GitHub
+    # Generates a deployment URL output that can be used by downstream jobs
 
     steps:
+      # Deploy the application and capture the URL as a step output
       - name: Deploy Application
         id: deploy
         run: |
@@ -17,13 +23,15 @@ jobs:
 
     outputs:
       deployment_url: ${{ steps.deploy.outputs.deployment_url }}
+      # Outputs the deployment URL for use by downstream jobs
 
   notification-job:
     runs-on: ubuntu-latest
-
+    # Executes after deploy-job completes successfully
     needs: deploy-job
 
     steps:
+      # Send notification using the deployment URL from the upstream job
       - name: Send Notification
         run: |
           echo "Sending Notification..."

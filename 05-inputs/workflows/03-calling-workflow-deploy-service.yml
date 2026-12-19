@@ -1,38 +1,52 @@
 name: Calling Workflow Demo | Payment Service Deployment
+    # Demonstrates how to call a reusable workflow from another workflow
+    # Orchestrates unit tests, artifact building, and service deployment
 
 on:
-    workflow_dispatch:
-    push:
+  workflow_dispatch:
+    # Triggers the workflow manually from the Actions tab
+  push:
+    # Triggers the workflow on every push to the repository
 
 jobs:
-    run-unit-tests-job:
-        runs-on: ubuntu-latest
+  run-unit-tests-job:
+    runs-on: ubuntu-latest
+    # Runs unit tests for the payment service on Ubuntu runner
 
-        steps:
-            - name: Execute Unit Tests
-              run: |
-                  echo "Running payment service unit tests..."
-                  echo "All tests passed!"
+    steps:
+      # Execute unit tests for the payment service
+      - name: Execute Unit Tests
+        run: |
+          echo "Running payment service unit tests..."
+          echo "All tests passed!"
 
-    build-payment-artifacts-job:
-        runs-on: ubuntu-latest
+  build-payment-artifacts-job:
+    runs-on: ubuntu-latest
+    # Builds artifacts after unit tests complete successfully
+    needs: run-unit-tests-job
 
-        needs:
-            - run-unit-tests-job
+    steps:
+      # Build Payment service artifacts
+      - name: Build Payment Artifacts
+        run: |
+          echo "Building Payment service artifacts..."
+          echo "Artifacts generated successfully!"
 
-        steps:
-            - name: Build Payment Artifacts
-              run: |
-                  echo "Building Payment service artifacts..."
-                  echo "Artifacts generated successfully!"
+  service-deploy-job:
+    runs-on: ubuntu-latest
+    # Depends on build-payment-artifacts-job and calls reusable workflow
+    needs:
+      - build-payment-artifacts-job
 
-    service-deploy-job:
-        needs:
-            - build-payment-artifacts-job
+    uses: ./.github/workflows/ci.yml
+    # Calls the ci.yml workflow (02 - Caching Demo) for deployment
 
-        uses: ./.github/workflows/ci.yml
+    with:
+      application_name: payments-service
+      # Application name to use in the called workflow
 
-        with:
-            application_name: payments-service
-            run_security_scan: true
-            replicas: 5
+      run_security_scan: true
+      # Flag to enable security scanning in the called workflow
+
+      replicas: 5
+      # Number of replicas for deployment in the called workflow

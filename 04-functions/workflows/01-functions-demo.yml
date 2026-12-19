@@ -1,45 +1,51 @@
 name: Flask App Build Test Publish Workflow
+    # Continuous Integration workflow for Flask application
+    # Triggers on push/pull_request to main/feature branches, builds, tests, and publishes Docker image
 
 on:
   push:
     branches:
       - main
       - feature/*
+      # Triggers on pushes to main or feature/ branches
     paths:
       - 04-functions/**
-      - .github/workflows/**
-
+      # Only triggers if changes are within 04-functions directory or GitHub workflows
   pull_request:
     branches:
       - main
+      # Triggers on pull requests to main branch
     types:
       - opened
       - synchronize
       - ready_for_review
+      # Handles various pull request event types
 
 env:
-  APP_NAME: test-flask-app
-  DOCKERHUB_USERNAME: humpylabs
-  DOCKERHUB_REPOSITORY_NAME: devops-playground
+  APP_NAME: test-flask-app    # Application name used for container naming
+  DOCKERHUB_USERNAME: humpylabs  # Docker Hub username for image push
+  DOCKERHUB_REPOSITORY_NAME: devops-playground  # Docker repository name
 
 jobs:
   test-flask-app-job:
+    # Conditional execution: runs only on specific branch/path combinations
+    # Runs on Ubuntu latest runner hosted by GitHub
     runs-on: ubuntu-latest
-
+    # Executes only when condition below is met
     if: ${{ (github.event_name == 'push' && startsWith(github.ref_name, 'feature/')) || (github.event_name == 'pull_request' && github.base_ref == 'main' && !contains(github.event.pull_request.title, 'WIP')) }}
 
     steps:
-      # Step 1: Checkout the repository
+      # Step 1: Checkout the repository code
       - name: Checkout Repository
         uses: actions/checkout@v6
 
-      # Step 2: Dynamic Image Tag
+      # Step 2: Generate dynamic image tag using run number and commit SHA
       - name: Generate Dynamic Image Tag
         id: generate-image-tag
         run: |
           echo "image_tag=v${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
 
-      # Step 3: Display Build Information
+      # Step 3: Display build information including app details and git info
       - name: Display Build Information
         run: |
           echo "Application: $APP_NAME"
@@ -48,18 +54,18 @@ jobs:
           echo "Branch: $GITHUB_REF_NAME"
           echo "Image Tag: ${{ steps.generate-image-tag.outputs.image_tag }}"
 
-      # Step 4: DockerHub Login
+      # Step 4: Authenticate with DockerHub using environment vars and secrets
       - name: Login to Docker Hub
         uses: docker/login-action@v4
         with:
           username: ${{ env.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_SECRET }}
 
-      # Step 5: Setup Docker Buildx
+      # Step 5: Setup Docker Buildx for multi-platform builds
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      # Step 6: Buid the container image
+      # Step 6: Build the container image from the app directory
       - name: Build Docker Image
         uses: docker/build-push-action@v7
         with:
@@ -69,7 +75,7 @@ jobs:
           tags: |
             ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APP_NAME }}-${{ steps.generate-image-tag.outputs.image_tag }}
 
-      # Step 7: Run Container
+      # Step 7: Run the Docker container in detached mode
       - name: Run the Container
         env:
           IMAGE_TAG: ${{ steps.generate-image-tag.outputs.image_tag }}
@@ -79,7 +85,7 @@ jobs:
           --name test-flask-container \
           $DOCKERHUB_USERNAME/$DOCKERHUB_REPOSITORY_NAME:$APP_NAME-$IMAGE_TAG
 
-      # Step 8: Smoke Test the Application
+      # Step 8: Smoke test the Flask application health endpoint
       - name: Smoke Test the Application
         run: |
           echo "Checking Flask application health..."
@@ -94,7 +100,7 @@ jobs:
           --retry-delay 2 \
           http://localhost:5000/health
 
-      # Step 9: Push the Container image
+      # Step 9: Push the Container image to DockerHub (only on success)
       - name: Push the Container Image to DockerHub
         if: ${{ success() }}
         env:
@@ -102,7 +108,7 @@ jobs:
         run: |
           docker push $DOCKERHUB_USERNAME/$DOCKERHUB_REPOSITORY_NAME:$APP_NAME-$IMAGE_TAG
 
-      # Step 10: Collect the Container logs
+      # Step 10: Collect container diagnostic logs on failure
       - name: Container Diagnostic Logs
         if: ${{ failure() }}
         run: |
@@ -115,7 +121,7 @@ jobs:
           echo "========== CONTAINER LOGS =========="
           docker logs --timestamps test-flask-container
 
-      # Step 11: Cleanup the Container
+      # Step 11: Cleanup the container (always runs regardless of outcome)
       - name: Cleanup Container
         if: ${{ always() }}
         run: |

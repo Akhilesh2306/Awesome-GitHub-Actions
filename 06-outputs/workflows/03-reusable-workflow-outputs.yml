@@ -1,24 +1,30 @@
-name: Centralized Deployment Workflow 
+name: Centralized Deployment Workflow
+    # A reusable workflow that handles deployment and provides outputs
+    # Can be called by other workflows to centralize deployment logic
 
 on:
-    workflow_call:
-        outputs:
-            deployment_url:
-                description: Deployment URL
-                value: ${{ jobs.deploy-job.outputs.deployment_url }}
+  workflow_call:
+    # Triggered by other workflows using 'workflow_call'
+    outputs:
+      deployment_url:
+        description: Deployment URL
+        # Output provided for use by the calling workflow
+        value: ${{ jobs.deploy-job.outputs.deployment_url }}
 
 jobs:
-    deploy-job:
-        runs-on: ubuntu-latest
+  deploy-job:
+    runs-on: ubuntu-latest
+    # Runs on the latest Ubuntu runner hosted by GitHub
 
-        steps:
-            - name: Deploy Application
-              id: deploy
-              run: |
-                  echo "Deploying Application..."
-                  sleep 5
-                  echo "deployment_url=https://humpylabs-dev.net" >> $GITHUB_OUTPUT
+    steps:
+      # Deploy the application and capture the URL as a step output
+      - name: Deploy Application
+        id: deploy
+        run: |
+          echo "Deploying Application..."
+          sleep 5
+          echo "deployment_url=https://humpylabs-dev.net" >> $GITHUB_OUTPUT
 
-        outputs:
-            deployment_url: ${{ steps.deploy.outputs.deployment_url }}
- 
+    outputs:
+      deployment_url: ${{ steps.deploy.outputs.deployment_url }}
+      # Provides the deployment URL output for calling workflows

@@ -1,42 +1,53 @@
 name: Type 2 | Reusable Workflow Demo
+    # Demonstrates a reusable workflow that can be called by other workflows
+    # Accepts inputs for application name, security scanning, and replica count
 
 on:
   workflow_call:
+    # Triggered by other workflows using 'workflow_call'
     inputs:
       application_name:
         required: true
         type: string
+        # Name of the application to deploy
 
       run_security_scan:
         required: true
         type: boolean
+        # Flag to determine if security scan should run
 
       replicas:
         required: true
         type: number
+        # Number of replicas for deployment
 
 jobs:
   reusable-workflow-job:
     runs-on: ubuntu-latest
+    # Runs on the latest Ubuntu runner hosted by GitHub
 
     steps:
+      # Display the deployment parameters received from the calling workflow
       - name: Display Deployment Parameters
         run: |
           echo "Application Name: ${{ inputs.application_name }}"
           echo "Run Security Scan: ${{ inputs.run_security_scan }}"
           echo "Replicas: ${{ inputs.replicas }}"
 
+      # Conditional step: only runs if security scan is enabled
       - name: Security Validation
         if: ${{ inputs.run_security_scan }}
         run: |
           echo "Running Security Scan"
           echo "No critical vulnerabilities found"
 
+      # Deploy the application with the specified replica count
       - name: Deploy Application
         run: |
           echo "Deploying the ${{ inputs.application_name }}"
           echo "Desired Replicas: ${{ inputs.replicas }}"
 
+      # Confirm deployment completion
       - name: Deployment Complete
         run: |
           echo "Deployment completed successfully!"

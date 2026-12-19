@@ -1,13 +1,16 @@
 name: 01 - Demo | Production Workflow Trigger
+    # Demonstrates how to trigger workflows using filters (branches, paths)
+    # Controls when a workflow runs based on the content of the push event
 
 on:
-  push:
-    branches:
-      - "develop"
-      - "feature/*"
-
-    paths:
-      - "03-filters-variables-expressions-contexts/**"
+    push:
+      branches:
+        - "develop"
+        - "feature/*"
+        # Only triggers on pushes to develop or feature/ branches
+      paths:
+        - "03-filters-variables-expressions-contexts/**"
+        # Only triggers if changes are within this directory
 
   pull_request:
     types:
@@ -16,18 +19,23 @@ on:
       - reopened
       - closed
       - ready_for_review
+      # Handles various pull request event types
 
     branches:
       - "main"
+      # Only triggers on pull requests to main branch
 
 jobs:
-  validation-job:
-    runs-on: ubuntu-latest
+    validation-job:
+        runs-on: ubuntu-latest
+        # Runs on the latest Ubuntu runner
 
-    steps:
-      - name: Print Workflow Context
-        run: |
-          echo "Workflow triggered successfully"
-          echo "Event Type: $GITHUB_EVENT_NAME"
-          echo "Branch: $GITHUB_REF_NAME"
-          echo "Owner: $GITHUB_REPOSITORY_OWNER"
+        steps:
+          # Print workflow context information
+          # These variables show what triggered the workflow and from where
+          - name: Print Workflow Context
+            run: |
+              echo "Workflow triggered successfully"
+              echo "Event Type: $GITHUB_EVENT_NAME"
+              echo "Branch: $GITHUB_REF_NAME"
+              echo "Owner: $GITHUB_REPOSITORY_OWNER"

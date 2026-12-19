@@ -1,8 +1,18 @@
 name: "01-Understanding Contexts"
-on: push
+    # Demonstrates GitHub Actions contexts available in workflow runs
+    # Contexts provide access to runtime information about the event, job, and runner
+
+on:
+    workflow_dispatch:
+      # Triggers the workflow manually from the Actions tab
+
 jobs:
-  event-info-job:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Print Trigger Event
-        run: echo "My trigger event is ${{ github.event_name }} event"
+    event-info-job:
+        runs-on: ubuntu-latest
+        # Runs on the latest Ubuntu runner hosted by GitHub
+
+        steps:
+            # Print the type of event that triggered the workflow
+            # ${{ github.event_name }} gives the event that triggered the workflow
+            - name: Print Trigger Event
+              run: echo "My trigger event is ${{ github.event_name }} event"

@@ -1,0 +1,104 @@
+name: 01 - Artifacts Demo
+    # Demonstrates GitHub Actions artifacts for storing build outputs
+    # Artifacts persist within a single workflow run and can be downloaded by downstream jobs
+
+on:
+    workflow_dispatch:
+      # Triggers the workflow manually from the Actions tab
+
+env:
+  APPLICATION_NAME: humpylabs-flask-app    # Application name for Docker image tagging
+  DOCKERHUB_USERNAME: humpylabs           # Docker Hub username
+  DOCKERHUB_REPOSITORY_NAME: devops-playground  # Docker repository name
+  IMAGE_TAG: v1.0.2                       # Base image tag
+
+jobs:
+    # ------------------------------------------------------------
+    # app-ci-job: Builds the container and generates test artifacts
+    # ------------------------------------------------------------
+    app-ci-job:
+        runs-on: ubuntu-latest
+        # Runs on the latest Ubuntu runner
+
+        steps:
+            # Step 1 - Checkout the repository code
+            - name: 01-Checkout Repository
+              uses: actions/checkout@v6
+
+            # Step 2 - Set up Docker Buildx for multi-platform builds
+            - name: 02-Setup Docker Buildx
+              uses: docker/setup-buildx-action@v4
+
+            # Step 3 - Build and load the container image
+            - name: 03-Build Container Image
+              uses: docker/build-push-action@v7
+              with:
+                context: ./07-artifacts-and-caching/app
+                push: false
+                load: true
+                tags: |
+                  ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APPLICATION_NAME }}-${{ env.IMAGE_TAG }}
+
+            # Step 4 - Run the container in detached mode
+            - name: 04-Run Container
+              run: |
+                docker run -d \
+                -p 5000:5000 \
+                --name humpylabs-flask-container \
+                $DOCKERHUB_USERNAME/$DOCKERHUB_REPOSITORY_NAME:$APPLICATION_NAME-$IMAGE_TAG
+
+            # Step 5 - Generate a smoke test report by hitting the health endpoint
+            - name: 05-Generate Smoke Test Report
+              run: |
+                echo "Checking Flask application health..."
+                echo ""
+                sleep 5
+
+                curl --fail --retry 10 --retry-all-errors \
+                    --retry-delay 2 \
+                    http://localhost:5000 > smoke-test-report.txt
+
+                curl --fail --retry 10 --retry-all-errors \
+                    --retry-delay 2 \
+                    http://localhost:5000/health >> smoke-test-report.txt
+
+            # Step 6 - Export container logs for debugging
+            - name: 06-Export Container Logs
+              run: |
+                docker logs humpylabs-flask-container > container-logs.txt
+
+            # Step 7 - Upload the generated artifacts for downstream jobs
+            - name: 07-Upload Artifacts
+              uses: actions/upload-artifact@v7
+              with:
+                name: humpylabs-artifacts
+                path: |
+                  smoke-test-report.txt
+                  container-logs.txt
+
+    # ------------------------------------------------------------
+    # review-job: Downloads and reviews artifacts from app-ci-job
+    # ------------------------------------------------------------
+    review-job:
+        runs-on: ubuntu-latest
+        # Executes only after app-ci-job completes successfully
+
+        needs:
+          - app-ci-job
+
+        steps:
+            # Step 1 - Download the artifacts produced by app-ci-job
+            - name: Download Artifacts
+              uses: actions/download-artifact@v8
+              with:
+                name: humpylabs-artifacts
+
+            # Step 2 - Review the downloaded artifacts (smoke test report and logs)
+            - name: Review Downloaded Artifacts
+              run: |
+                echo "===== Smoke Test Report ====="
+                cat smoke-test-report.txt
+
+                echo ""
+                echo "===== Container Logs ====="
+                cat container-logs.txt

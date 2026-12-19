@@ -1,7 +1,10 @@
 name: Type 1 | Workflow Inputs Demo
+    # Demonstrates how to use workflow inputs with manual dispatch trigger
+    # Allows passing parameters (environment, smoke test flag) at workflow start
 
 on:
   workflow_dispatch:
+    # Triggers the workflow manually from the Actions tab
     inputs:
       environment:
         description: Deployment environment
@@ -10,37 +13,42 @@ on:
         default: dev
         options:
           - dev
+          # Default environment if none specified
           - uat
+          # Used for User Acceptance Testing
           - prod
+          # Used for Production deployments
 
       perform_smoke_test:
         description: Execute Smoke Test
         required: true
         type: boolean
         default: true
+        # Flag to control whether smoke test step runs
 
 env:
-  APPLICATION_NAME: test-flask-app
-  DOCKERHUB_USERNAME: humpylabs
-  DOCKERHUB_REPOSITORY_NAME: devops-playground
-  IMAGE_TAG: v1.0.0
+  APPLICATION_NAME: test-flask-app    # Application name used throughout workflow
+  DOCKERHUB_USERNAME: humpylabs       # Docker Hub username for image operations
+  DOCKERHUB_REPOSITORY_NAME: devops-playground  # Docker repository name
+  IMAGE_TAG: v1.0.0                   # Base image tag for container versioning
 
 jobs:
   workflow-input-job:
     runs-on: ubuntu-latest
+    # Runs on the latest Ubuntu runner hosted by GitHub
 
     steps:
       # Step 1 - Checkout the Repository
       - name: 1-Checkout Repository
         uses: actions/checkout@v6
 
-      # Step 2: Display Input Values
+      # Step 2: Display the input values passed at workflow dispatch
       - name: 2-Display Input Values
         run: |
           echo "Environment: ${{ inputs.environment }}"
           echo "Perform Smoke Test: ${{ inputs.perform_smoke_test }}"
 
-      # Step 3: Display Build Information
+      # Step 3: Display build information using env vars and inputs
       - name: 3-Display Build Information
         run: |
           echo "Application: $APP_NAME"
@@ -49,11 +57,11 @@ jobs:
           echo "Branch: $GITHUB_REF_NAME"
           echo "Image Tag: $IMAGE_TAG"
 
-      # Step 4: Setup Docker Buildx
+      # Step 4: Setup Docker Buildx for container builds
       - name: 4-Setup Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      # Step 5: Buid the container image
+      # Step 5: Build the container image from the app directory
       - name: 5-Build Docker Image
         uses: docker/build-push-action@v7
         with:
@@ -63,7 +71,7 @@ jobs:
           tags: |
             ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APPLICATION_NAME }}-${{ env.IMAGE_TAG }}
 
-      # Step 6: QA Validation
+      # Step 6: QA Validation (only runs for uat environment)
       - name: 6-QA Validation
         if: ${{ inputs.environment == 'uat' }}
         run: |
@@ -72,7 +80,7 @@ jobs:
           echo "Running integration validation..."
           echo "QA validation completed successfully."
 
-      # Step 7: DockerHub Login
+      # Step 7: DockerHub Login (only if not deploying to dev)
       - name: 7-Login to Docker Hub
         if: ${{ inputs.environment != 'dev' }}
         uses: docker/login-action@v4
@@ -80,7 +88,7 @@ jobs:
           username: ${{ env.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_SECRET }}
 
-      # Step 8: Push Docker Image
+      # Step 8: Push Docker Image (only if not deploying to dev)
       - name: 8-Push Docker Image
         if: ${{ inputs.environment != 'dev' }}
         uses: docker/build-push-action@v7
@@ -89,7 +97,7 @@ jobs:
           push: true
           tags: ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APPLICATION_NAME }}-${{ env.IMAGE_TAG }}
 
-      # Step 9: Run Container
+      # Step 9: Run the Docker container
       - name: 9-Run Container
         run: |
           docker run -d \
@@ -97,7 +105,7 @@ jobs:
           --name test-flask-container \
           ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APPLICATION_NAME }}-${{ env.IMAGE_TAG }}
 
-      # Step 10: Smoke Test the Application
+      # Step 10: Smoke Test the Application (only if flag is true)
       - name: 10-Smoke Test the Application
         if: ${{ inputs.perform_smoke_test }}
         run: |
@@ -117,14 +125,14 @@ jobs:
 
           echo "Smoke test completed successfully!"
 
-      # Step 11: Deploy to Kubernetes
+      # Step 11: Deploy to Kubernetes (only for prod environment)
       - name: 11-Deploy to Kubernetes
         if: ${{ inputs.environment == 'prod' }}
         run: |
           echo "Deploying application to Production Kubernetes Cluster..."
           echo "Production deployment completed successfully."
 
-      # Step 12: Cleanup the Container
+      # Step 12: Cleanup the Container (always runs)
       - name: 12-Cleanup Container
         if: ${{ always() }}
         run: |

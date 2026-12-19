@@ -1,21 +1,26 @@
 name: 02 - Demo | Expressions Variables Contexts
+    # Demonstrates GitHub Actions expressions, variables, and contexts
+    # Shows how to access and use built-in variables and contexts in workflows
 
 on:
-  push:
-    branches:
-      - main
-      - feature/*
+    push:
+      branches:
+        - main
+        - feature/*
+        # Triggers on pushes to main or feature/ branches
 
 env:
-  APPLICATION_NAME: payment-service
-  DEPLOYMENT_ENVIRONMENT: production
-  AWS_REGION: ap-south-1
+  APPLICATION_NAME: payment-service    # Application name for reference throughout workflow
+  DEPLOYMENT_ENVIRONMENT: production   # Target deployment environment
+  AWS_REGION: ap-south-1               # AWS region for deployment
 
 jobs:
   demo-job:
     runs-on: ubuntu-latest
+    # Runs on the latest Ubuntu runner
 
     steps:
+      # Print default variables and contexts available in every workflow run
       - name: Print Variables Contexts and Expressions
         run: |
           echo "========== DEFAULT VARIABLES =========="
@@ -50,11 +55,13 @@ jobs:
           echo "Is Main branch: ${{ github.ref == 'refs/heads/main' }}"
           echo "Is Feature branch: ${{ startsWith(github.ref_name, 'feature/') }}"
 
+      # Conditional step: only runs on feature branches
       - name: Demonstrate Feature Branch Condition
         if: ${{ startsWith(github.ref_name, 'feature/') }}
         run: |
           echo "Feature branch detected successfully"
 
+      # Conditional step: only runs on main branch
       - name: Demonstrate Main Branch Condition
         if: ${{ github.ref == 'refs/heads/main' }}
         run: |

@@ -38,7 +38,7 @@ jobs:
                   docker run -d
                   -p 5000:5000
                   --name humpylabs-flask-container
-                  ${{ env.DOCKERHUB_USERNAME }}/${{ env.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APPLICATION_NAME }}-${{ env.IMAGE_TAG }}
+                  $DOCKERHUB_USERNAME/$DOCKERHUB_REPOSITORY_NAME:$APPLICATION_NAME-$IMAGE_TAG
 
             # Step 5 - Generate Smoke Test Report
             - name: 05-Generate Smoke Test Report

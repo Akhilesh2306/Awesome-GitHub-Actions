@@ -1,21 +1,27 @@
-name: 01 - Matrix Strategy Demo
+name:
+    01 - Matrix Strategy Demo
     # Demonstrates GitHub Actions matrix strategy for testing
     # Across multiple Python versions in parallel
 
 on:
     workflow_dispatch:
-      # Triggers the workflow manually from the Actions tab
+        # Triggers the workflow manually from the Actions tab
 
 jobs:
     test-job:
-        runs-on: ubuntu-latest
-        # Runs on the latest Ubuntu runner
+        runs-on: ${{ matrix.os }}
+        # Runs on the OS defined in the matrix (ubuntu-latest or windows-latest)
+        # Uses bash shell for background process commands (app.py &, kill $APP_PID)
+        shell: bash
 
         # ------------------------------------------------------------
         # Matrix Strategy: Test across multiple Python versions
         # ------------------------------------------------------------
         strategy:
             matrix:
+                os:
+                    - "ubuntu-latest"
+                    - "windows-latest"
                 python-version:
                     - "3.11"
                     - "3.12"
@@ -38,7 +44,9 @@ jobs:
 
             # Debug step: print which Python version is currently running
             - name: Debug Matrix Info
-              run: echo "Running Python ${{ matrix.python-version }}"
+              run: |
+                  echo "Runner OS: ${{ matrix.os }}"
+                  echo "Running Python ${{ matrix.python-version }}"
 
             # Install Python dependencies from requirements.txt
             # Path references the app directory within the matrix-strategy folder

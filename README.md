@@ -22,62 +22,21 @@ The learning path follows this sequence:
 
 ---
 
-## Current Workflow: 01 - Artifacts Demo
+## Current Workflow: ci.yml Cleared
 
-**File:** `.github/workflows/ci.yml`
+The `.github/workflows/ci.yml` file has been cleared per the module completion pattern. 
+Completed workflows are migrated to their module-specific folders (e.g., `07-artifacts-and-caching/`).
 
-This workflow demonstrates a complete Docker-based CI pipeline for a Flask application, including building, running, smoke testing, logging, and artifact management.
+- **Previous content**: Artifacts demo workflow (moved to `07-artifacts-and-caching/workflows/01-artifacts-demo.yml`)
+- **Current state**: Empty (`ci.yml` cleared for next module)
 
-### Workflow Triggers
-- `workflow_dispatch` - Manual trigger only (no automatic triggers)
+### Workflow Evolution Pattern
+1. **Learn** - Create `ci.yml` to test new GitHub Actions features
+2. **Implement** - Move completed workflow contents to module folder
+3. **Clear** - Clear `ci.yml` for the next module
+4. **Document** - Update README.md with new learnings
 
-### Environment Variables
-| Variable | Value | Description |
-|----------|-------|-------------|
-| `APPLICATION_NAME` | `humpylabs-flask-app` | Application identifier |
-| `DOCKERHUB_USERNAME` | `humpylabs` | Docker Hub account username |
-| `DOCKERHUB_REPOSITORY_NAME` | `devops-playground` | Repository name in Docker Hub |
-| `IMAGE_TAG` | `v1.0.2` | Version tag for the Docker image |
-
-### Jobs
-
-#### `app-ci-job` (runs on `ubuntu-latest`)
-1. **Checkout Repository** - Uses `actions/checkout@v6` to download the repo source code
-2. **Setup Docker Buildx** - Uses `docker/setup-buildx-action@v4` to set up Docker Buildx for multi-platform builds
-3. **Build Container Image** - Uses `docker/build-push-action@v7` to build the Docker image
-   - Context: `./07-artifacts-and-caching/app` (the Flask app directory)
-   - `push: false` - Image is not pushed to Docker Hub
-   - `load: true` - Image is loaded into the local Docker daemon
-   - Tags: `humpylabs/devops-playground:humpylabs-flask-app-v1.0.2`
-4. **Run Container** - Starts the Flask container in detached mode (`-d`), mapping port 5000:5000
-5. **Generate Smoke Test Report** - Waits 5 seconds, then curls the app endpoints (`/` and `/health`) with retry logic (10 retries, 2s delay) to capture health check results
-6. **Export Container Logs** - Captures Docker container logs using `docker logs` command
-7. **Upload Artifacts** - Uses `actions/upload-artifact@v7` to package the smoke test report and container logs
-   - Artifact name: `humpylabs-flask-ci-artifacts`
-   - Files: `smoke-test-report.txt`, `container-logs.txt`
-
-#### `review-job` (runs on `ubuntu-latest`, depends on `app-ci-job`)
-1. **Download Artifacts** - Uses `actions/download-artifact@v8` to download the `humpylabs-flask-ci-artifacts` artifact
-2. **Review Downloaded Artifacts** - Displays the smoke test report and container logs using `cat` commands
-
-### Key Concepts Learned
-- **Docker Buildx setup** - Enables multi-architecture image building
-- **Container build and load** - Build locally, don't push to registry (useful for testing)
-- **Running containers in workflows** - Starting and managing Docker containers
-- **Health checks with retry logic** - Robust testing with `--fail --retry` flags
-- **Artifact upload/download** - Persisting data between jobs
-- **Job dependencies with `needs`** - Sequential job execution (`review-job` runs after `app-ci-job`)
-
-### Caching-Specific Concepts Learned
-- **Cache key strategy** - `pip-cache-${{ runner.os }}-${{ hashFiles('requirements.txt') }}` combines OS and dependency hash for intelligent invalidation
-- **`restore-keys`** - Provides fallback cache keys when primary key doesn't match, improving cache hit rates across OS changes and dependency updates
-- **Cache invalidation** - Hash changes when `requirements.txt` modifies, triggering fresh dependency install
-- **Cross-job cache sharing** - Both `build-job` and `test-job` use identical cache key strategy for consistent dependency management
-- **Pipeline efficiency** - `restore-keys` preserves unchanged dependencies from previous runs, reducing reinstall time
-
-### Secrets Used (not stored in workflow file)
-- `DOCKERHUB_SECRET` - Docker Hub authentication password (used in other workflows)
-- Stored in GitHub Repository Settings > Secrets and variables > Actions
+This approach allows iterative learning without cluttering the root workflow file.
 
 ---
 

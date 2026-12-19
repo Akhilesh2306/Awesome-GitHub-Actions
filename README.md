@@ -18,7 +18,7 @@ The learning path follows this sequence:
 | [04 - Functions](/04-functions) | Conditional job execution, dynamic image tags | `01-functions-demo.yml` | Complete |
 | [05 - Inputs](/05-inputs) | Workflow inputs, reusable workflows with parameters | `01-inputs-demo.yml`, `02-reusable-workflow-demo.yml`, `03-calling-workflow-deploy-service.yml` | Complete |
 | [06 - Outputs](/06-outputs) | Job outputs, reusable workflows with outputs | `01-step-outputs-demo.yml`, `02-job-outputs-demo.yml`, `03-reusable-workflow-outputs.yml`, `04-calling-workflow-outputs.yml` | Complete |
-| [07 - Artifacts and Caching](/07-artifacts-and-caching) | Docker builds, artifacts, smoke testing, caching | `.github/workflows/ci.yml` (current) | Complete |
+| [07 - Artifacts and Caching](/07-artifacts-and-caching) | Docker builds, artifacts, smoke testing, caching | `02-caching-demo.yml` | Complete |
 
 ---
 
@@ -65,8 +65,15 @@ This workflow demonstrates a complete Docker-based CI pipeline for a Flask appli
 - **Container build and load** - Build locally, don't push to registry (useful for testing)
 - **Running containers in workflows** - Starting and managing Docker containers
 - **Health checks with retry logic** - Robust testing with `--fail --retry` flags
-- **Artifact upload/download** - Persisting data between jobs in a workflow
+- **Artifact upload/download** - Persisting data between jobs
 - **Job dependencies with `needs`** - Sequential job execution (`review-job` runs after `app-ci-job`)
+
+### Caching-Specific Concepts Learned
+- **Cache key strategy** - `pip-cache-${{ runner.os }}-${{ hashFiles('requirements.txt') }}` combines OS and dependency hash for intelligent invalidation
+- **`restore-keys`** - Provides fallback cache keys when primary key doesn't match, improving cache hit rates across OS changes and dependency updates
+- **Cache invalidation** - Hash changes when `requirements.txt` modifies, triggering fresh dependency install
+- **Cross-job cache sharing** - Both `build-job` and `test-job` use identical cache key strategy for consistent dependency management
+- **Pipeline efficiency** - `restore-keys` preserves unchanged dependencies from previous runs, reducing reinstall time
 
 ### Secrets Used (not stored in workflow file)
 - `DOCKERHUB_SECRET` - Docker Hub authentication password (used in other workflows)
@@ -114,7 +121,15 @@ This workflow demonstrates a complete Docker-based CI pipeline for a Flask appli
 - **Artifact upload/download between jobs**
 - **Job dependencies with `needs`**
 - **Purpose**: Demonstrates a complete Docker-based CI pipeline that builds a container image, runs it for smoke testing, exports logs, and persists artifacts (test reports, logs) across job boundaries. Shows how to orchestrate multi-step workflows where dependent jobs share data.
-- **Key takeaway**: `actions/upload-artifact` and `actions/download-artifact` persist data for 90 days by default. Job dependencies via `needs:` ensure proper execution order. Smoke testing with `--retry` flags handles timing issues in container startup. Buildx + `load: true` enables local Docker testing without registry pushes. Critical for workflows requiring data sharing between steps/jobs and reliable container testing.
+
+### 7. Caching Demo Workflow (`02-caching-demo.yml`)
+- **Cache key strategy** - `pip-cache-${{ runner.os }}-${{ hashFiles('requirements.txt') }}` combines OS and dependency hash for intelligent invalidation
+- **`restore-keys`** - Provides fallback cache keys when primary key doesn't match, improving cache hit rates across OS changes and dependency updates
+- **Cache invalidation** - Hash changes when `requirements.txt` modifies, triggering fresh dependency install
+- **Cross-job cache sharing** - Both `build-job` and `test-job` use identical cache key strategy for consistent dependency management
+- **Pipeline efficiency** - `restore-keys` preserves unchanged dependencies from previous runs, reducing reinstall time
+- **Purpose**: Demonstrates GitHub Actions caching for pip dependencies. Shows how cache keys with hash-based invalidation work, and how `restore-keys` provides fallback cache options. Illustrates the difference between caching (persists between runs) and artifacts (persists within a single run).
+- **Key takeaway**: `actions/cache` persists dependencies between workflow runs on the same runner. Cache keys combine OS and dependency hash for invalidation. `restore-keys` provides backward compatibility. Critical for speeding up CI pipelines by avoiding redundant dependency installations.
 
 ---
 
@@ -185,6 +200,13 @@ The `ci.yml` file in `.github/workflows/` follows this pattern:
 4. **Document** - Update README.md with new learnings
 
 This approach allows iterative learning without cluttering the root workflow file.
+
+### Caching Workflow Evolution
+- **Previous**: `.github/workflows/ci.yml` held the caching demo (before moving to module folder)
+- **Current**: `07-artifacts-and-caching/workflows/02-caching-demo.yml` now holds the caching workflow
+- **Pattern**: Caching key strategies (`hashFiles` + `restore-keys`) and cache invalidation logic have been documented in the module-specific workflow for reuse and reference
+
+This evolution ensures the root `ci.yml` remains a clean template for new module experimentation, while completed patterns migrate to their dedicated learning folders.
 
 ---
 

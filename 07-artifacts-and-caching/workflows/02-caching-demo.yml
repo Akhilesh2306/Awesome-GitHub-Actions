@@ -1,0 +1,90 @@
+name:
+  02 - Caching Demo
+  # Demonstrates GitHub Actions caching for pip dependencies
+  # Cache key includes OS and requirements.txt hash for intelligent invalidation
+
+on:
+  workflow_dispatch:
+    # Triggers the workflow manually from the Actions tab
+
+jobs:
+  # ------------------------------------------------------------
+  # Build Job: Restores pip cache and installs dependencies
+  # ------------------------------------------------------------
+  build-job:
+    runs-on: ubuntu-latest
+    # Runs on the latest Ubuntu runner
+
+    steps:
+      # Checkout the repository code to the runner
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      # Set up Python environment with version 3.13
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      # Restore pip cache from previous runs
+      # Key combines OS and hash of requirements.txt for invalidation
+      - name: Restore PIP Cache
+        id: pip-cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/pip
+          key: pip-cache-${{ runner.os }}-${{ hashFiles('07-artifacts-and-caching/app/requirements.txt') }}
+          restore-keys: |
+            pip-cache-${{ runner.os }}-
+            pip-cache-
+
+      # Display whether cache was hit or missed
+      - name: Display Cache Status
+        run: |
+          echo "Cache Hit: ${{ steps.pip-cache.outputs.cache-hit }}"
+
+      # Install Python dependencies from requirements.txt
+      - name: Install Dependencies
+        run: |
+          pip install -r 07-artifacts-and-caching/app/requirements.txt
+
+  # ------------------------------------------------------------
+  # Test Job: Depends on build-job and repeats the cache flow
+  # ------------------------------------------------------------
+  test-job:
+    runs-on: ubuntu-latest
+    # Executes only after build-job completes successfully
+
+    needs: build-job
+
+    steps:
+      # Checkout the repository code to the runner
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      # Set up Python environment with version 3.13
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+
+      # Restore pip cache from previous runs (same key strategy)
+      - name: Restore PIP Cache
+        id: pip-cache
+        uses: actions/cache@v5
+        with:
+          path: ~/.cache/pip
+          key: pip-cache-${{ runner.os }}-${{ hashFiles('07-artifacts-and-caching/app/requirements.txt') }}
+          restore-keys: |
+            pip-cache-${{ runner.os }}-
+            pip-cache-
+
+      # Display whether cache was hit or missed
+      - name: Display Cache Status
+        run: |
+          echo "Cache Hit: ${{ steps.pip-cache.outputs.cache-hit }}"
+
+      # Install Python dependencies from requirements.txt
+      - name: Install Dependencies
+        run: |
+          pip install -r 07-artifacts-and-caching/app/requirements.txt

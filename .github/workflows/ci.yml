@@ -46,9 +46,9 @@ jobs:
                       ${{ vars.DOCKERHUB_USERNAME }}/${{ vars.DOCKERHUB_REPOSITORY_NAME }}:${{ env.APPLICATION_NAME }}-latest
 
     # GitHub Environments provide deployment protection rules and history
-        # 'environment: dev' creates a deployment environment with name 'dev'
-        # Only runs when branch is 'dev' (prevents accidental prod deployment from dev branch)
-        deploy-dev-job:
+    # 'environment: dev' creates a deployment environment with name 'dev'
+    # Only runs when branch is 'dev' (prevents accidental prod deployment from dev branch)
+    deploy-dev-job:
         name: Deploy App to Dev Environment
         if: github.ref_name == 'dev'  # Triggers only on 'dev' branch
         needs: build-job
@@ -103,7 +103,7 @@ jobs:
                   docker logs humpylabs-flask-container
 
     # Only runs when branch is 'main' (production deployment gate)
-        deploy-prod-job:
+    deploy-prod-job:
         name: Deploy App to Production Environment
         if: github.ref_name == 'main'  # Triggers only on 'main' branch
         needs: build-job

@@ -4,7 +4,7 @@ on:
     push:
         branches:
             - "feature/**"
-            - dev
+            - dev # trigger on push to dev branch
             - main
 
 env:
@@ -50,10 +50,10 @@ jobs:
     # Only runs when branch is 'dev' (prevents accidental prod deployment from dev branch)
     deploy-dev-job:
         name: Deploy App to Dev Environment
-        if: github.ref_name == 'dev'  # Triggers only on 'dev' branch
+        if: github.ref_name == 'dev' # Triggers only on 'dev' branch
         needs: build-job
         runs-on: ubuntu-latest
-        environment: dev  # Maps to GitHub Environment named 'dev'
+        environment: dev # Maps to GitHub Environment named 'dev'
 
         steps:
             # Step 1 - Display branch information
@@ -105,7 +105,7 @@ jobs:
     # Only runs when branch is 'main' (production deployment gate)
     deploy-prod-job:
         name: Deploy App to Production Environment
-        if: github.ref_name == 'main'  # Triggers only on 'main' branch
+        if: github.ref_name == 'main' # Triggers only on 'main' branch
         needs: build-job
         runs-on: ubuntu-latest
         environment: prod

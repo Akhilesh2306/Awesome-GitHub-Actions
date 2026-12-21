@@ -20,6 +20,7 @@ The learning path follows this sequence:
 | [06 - Outputs](/06-outputs) | Job outputs, reusable workflows with outputs | Complete |
 | [07 - Artifacts and Caching](/07-artifacts-and-caching) | Docker builds, artifacts, smoke testing, caching | Complete |
 | [08 - Matrix Strategy](/08-matrix-strategy) | Matrix strategy testing across Python versions and OS | Complete |
+| [09 - Environments](/09-environments) | GitHub Environments, branch-protected deployments | Complete |
 
 ---
 
@@ -102,6 +103,15 @@ This approach allows iterative learning without cluttering the root workflow fil
 - **Pipeline output**: Debug Matrix Info step prints Runner OS and Python version for each combination
 - **Purpose**: Demonstrates GitHub Actions matrix strategy for testing across multiple Python versions and operating systems in parallel. Shows how to use combined matrices, conditional step execution via `runner.os`, and `fail-fast: false` for comprehensive testing.
 - **Key takeaway**: Use `strategy.matrix` to define test combinations. Reference matrix variables with `${{ matrix.variable_name }}`. Use `runner.os` for OS-specific logic. `fail-fast: false` ensures all combinations are tested. Conditional steps with `if:` expressions enable OS-specific logic. Critical for cross-platform testing and verifying behavior across different environment combinations.
+
+### 9. Environments Workflow (`09-environments/workflows/01-environments-demo.yml`)
+- **GitHub Environments**: Uses `environment: dev` / `environment: prod` to create deployment environments with protection rules and branch-based access control
+- **Branch-protected deployments**: `deploy-dev-job` runs only on `dev` branch (via `if: github.ref_name == 'dev'`); `deploy-prod-job` runs only on `main` branch (via `if: github.ref_name == 'main'`)
+- **`vars.*` vs `secrets.*` vs `env.*`**: `vars.*` = non-sensitive config (repo Settings > Variables); `secrets.*` = sensitive data (repo Settings > Secrets, masked in logs); `env.*` = global workflow variables (defined at workflow level, available throughout)
+- **Docker build and push**: `push: true` pushes container image to Docker Hub with version tagging via `${{ env.APPLICATION_NAME }}-${{ github.sha }}` and `:latest`
+- **Smoke test with retry logic**: `curl --fail --retry 5 --retry-all-errors --retry-delay 2 http://localhost:5000/health` validates container health post-deployment
+- **Purpose**: Demonstrates GitHub Actions Environments for branch-protected deployments. Shows how to create dev/production environments with branch conditions, manage variable sourcing patterns (`vars.`, `secrets.`, `env.*`), and execute the full CI/CD lifecycle from build through deployment and health validation.
+- **Key takeaway**: Use `environment:` keyword to associate jobs with GitHub Environments for deployment protection and history tracking. Use `github.ref_name` for branch-based deployment gating. Distinguish between `vars.*` (non-sensitive repo config), `secrets.*` (sensitive data, masked in logs), and `env.*` (global workflow variables). Essential for managing safe, auditable multi-environment CI/CD pipelines.
 
 ---
 

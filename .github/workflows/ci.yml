@@ -1,10 +1,11 @@
-name: Docker Build & Push (Composite Action)
+name:
+    Docker Build & Push (Composite Action)
     # Demonstrates use of a reusable composite action for Docker image building & pushing
     # This workflow passes required inputs from workflow-level variables & secrets
 
 on:
     workflow_dispatch:
- 
+
 jobs:
     docker-build-push-job:
         name: Docker Build & Push (Composite Action)
@@ -25,7 +26,7 @@ jobs:
             # Composite action encapsulates Docker login, build, and push logic
             # Inputs passed from workflow variables/secrets for reusability
             - name: Build & Push Docker Image
-              uses: ./github/actions/docker-build-push/
+              uses: ./.github/actions/docker-build-push/
               with:
                   # Docker Hub username from repository Variables (non-sensitive config)
                   dockerhub-username: ${{ vars.DOCKERHUB_USERNAME }}

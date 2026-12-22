@@ -1,0 +1,50 @@
+name: Docker Build & Push
+    # Reusable Composite Action for building & pushing Docker images to Docker Hub
+    # This action encapsates Docker login, build, and push steps for reusability across workflows
+
+inputs:
+  dockerhub-username:
+    description: Docker Hub Username
+    # Required input: Username for Docker Hub authentication
+    required: true
+
+  dockerhub-secret:
+    description: Docker Hub Personal Access Token
+    # Required input: Password/token for Docker Hub authentication (masked in logs)
+    required: true
+
+  image-name:
+    description: Docker Image Name (e.g., humpylabs/my-app)
+    # Required input: Full image name including registry username and repository name
+    required: true
+
+  image-tag:
+    description: Docker Image Tag
+    # Optional input: Tag for the Docker image; defaults to 'latest' if not specified
+    required: false
+    default: latest
+
+runs:
+  using: composite
+  # Composite action: combines multiple steps into a single reusable unit
+
+steps:
+    - name: Login to Docker Hub
+      uses: docker/login-action@v4
+      # Login step uses the provided username and password/token
+      with:
+        # Username from inputs (non-sensitive, from repo Variables)
+        username: ${{ inputs.dockerhub-username }}
+        # Password/token from inputs (sensitive, from repo Secrets, masked in logs)
+        password: ${{ inputs.dockerhub-secret }}
+
+    - name: Build & Push Docker Image
+      uses: docker/build-push-action@v7
+      # Builds and pushes Docker image to registry
+      with:
+        # Context path relative to the repository root
+        context: ./10-custom-actions/app
+        # Push image to Docker Hub (true) vs just build locally (false)
+        push: true
+        # Image tags format: 'image-name-tag' (e.g., 'humpylabs/my-app-latest')
+        tags: ${{ inputs.image-name }}-${{ inputs.image-tag }}

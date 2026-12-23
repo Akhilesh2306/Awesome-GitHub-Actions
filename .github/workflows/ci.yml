@@ -1,38 +1,28 @@
-name:
-    Docker Build & Push (Composite Action)
-    # Demonstrates use of a reusable composite action for Docker image building & pushing
-    # This workflow passes required inputs from workflow-level variables & secrets
+name: Build Information (Composite Action)
 
 on:
     workflow_dispatch:
 
 jobs:
-    docker-build-push-job:
-        name: Docker Build & Push (Composite Action)
-        # Runs on the latest Ubuntu runner for Docker image building
+    build_information-job:
         runs-on: ubuntu-latest
 
-        env:
-            # Global environment variables for the workflow
-            # These are available throughout the workflow and all steps
-            APPLICATION_NAME: humpylabs-flask-app # Application name for Docker image tagging
-
         steps:
-            # Step 1 - Checkout the repository code to the runner
             - name: Checkout Repository
               uses: actions/checkout@v7
 
-            # Step 2 - Build & Push Docker Image using composite action
-            # Composite action encapsulates Docker login, build, and push logic
-            # Inputs passed from workflow variables/secrets for reusability
-            - name: Build & Push Docker Image
-              uses: ./.github/actions/docker-build-push/
+            - name: Generate Build Information
+              id: build-info
+
+              uses: ./.github/actions/generate-build-info
+
               with:
-                  # Docker Hub username from repository Variables (non-sensitive config)
-                  dockerhub-username: ${{ vars.DOCKERHUB_USERNAME }}
-                  # Docker Hub Personal Access Token from repository Secrets (sensitive data)
-                  dockerhub-secret: ${{ secrets.DOCKERHUB_SECRET }}
-                  # Docker Image Name: username/repository format (e.g., humpylabs/my-app)
-                  image-name: ${{ vars.DOCKERHUB_USERNAME }}/${{ env.APPLICATION_NAME }}
-                  # Docker Image Tag (github.run_number provides unique tag per workflow run)
-                  image-tag: ${{ github.run_number }}
+                  application_name: Humpy Labs
+                  environment: development
+
+            - name: Upload Build Information
+              uses: actions/upload-artifact@v7
+
+              with:
+                  name: build-information
+                  path: ${{ steps.build-info.outputs.build-info-path }}

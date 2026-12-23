@@ -1,25 +1,34 @@
-name: Generate Build Information
-description: Generates build metadata using GitHub Context.
+name:
+  Generate Build Information
+  # Generates build metadata file containing application, environment, and repository information
+description:
+  Generates build metadata using GitHub Context.
+  # This composite action creates a build-info.txt file with deployment and build details
 
 inputs:
   application-name:
     description: Name of application
+    # Required input: Name of the application being deployed
     required: true
 
   environment:
     description: Deployment environment
+    # Required input: Target deployment environment (e.g., dev, uat, prod)
     required: true
 
 outputs:
   build-info-path:
     description: Path to generated build information file
+    # Output: Path to the build information file (output/build-info.txt)
     value: output/build-info.txt
 
 runs:
   using: composite
+  # Composite action: generates build metadata file for reuse across workflows
 
   steps:
     - name: Generate Build Information
+      # Generates build-info.txt with application, environment, and repository metadata
       shell: bash
       run: |
         set -e

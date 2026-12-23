@@ -1,0 +1,44 @@
+name:
+  Build Information (Chain Shell Commands - Composite Action)
+  # Demonstrates use of a reusable composite action for generating build information
+  # This workflow calls a composite action and uploads the output as an artifact
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build_information-job:
+    # Runs on the latest Ubuntu runner for build information generation
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1 - Checkout the repository code to the runner
+      # Checking out the repository code so GitHub Actions can access the repository
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      # Step 2 - Generate Build Information using composite action
+      # Calls the generate-build-info composite action to create build metadata
+      # The action generates a build-info.txt file and provides its path as an output
+      - name: Generate Build Information
+        id: build-info # IDs the step so its outputs can be referenced by subsequent steps
+        uses: ./.github/actions/generate-build-info
+        # Calls the composite action from the .github/actions directory
+        with:
+          # Name of the application being built or deployed
+          # Provided as a workflow input
+          application-name: Humpy Labs
+          # Deployment environment name
+          environment: development
+
+      # Step 3 - Upload Build Information as an artifact
+      # Uploads the generated build information file as an artifact
+      # The artifact can be downloaded from the Actions UI
+      - name: Upload Build Information
+        uses: actions/upload-artifact@v7
+        with:
+          # Name of the artifact for identification
+          name: build-information
+          # Path to the generated build information file
+          # Referenced from the previous step's output
+          path: ${{ steps.build-info.outputs.build-info-path }}

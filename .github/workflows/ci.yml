@@ -17,7 +17,7 @@ jobs:
               uses: ./.github/actions/generate-build-info
 
               with:
-                  application_name: Humpy Labs
+                  application-name: Humpy Labs
                   environment: development
 
             - name: Upload Build Information

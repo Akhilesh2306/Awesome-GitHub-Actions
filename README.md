@@ -21,6 +21,7 @@ The learning path follows this sequence:
 | [07 - Artifacts and Caching](/07-artifacts-and-caching) | Docker builds, artifacts, smoke testing, caching | Complete |
 | [08 - Matrix Strategy](/08-matrix-strategy) | Matrix strategy testing across Python versions and OS | Complete |
 | [09 - Environments](/09-environments) | GitHub Environments, branch-protected deployments | Complete |
+| [10 - Custom Composite Actions](/10-custom-composite-actions) | Reusable composite actions for Docker build/push and build information | Complete |
 
 ---
 
@@ -113,6 +114,16 @@ This approach allows iterative learning without cluttering the root workflow fil
 - **Purpose**: Demonstrates GitHub Actions Environments for branch-protected deployments. Shows how to create dev/production environments with branch conditions, manage variable sourcing patterns (`vars.`, `secrets.`, `env.*`), and execute the full CI/CD lifecycle from build through deployment and health validation.
 - **Key takeaway**: Use `environment:` keyword to associate jobs with GitHub Environments for deployment protection and history tracking. Use `github.ref_name` for branch-based deployment gating. Distinguish between `vars.*` (non-sensitive repo config), `secrets.*` (sensitive data, masked in logs), and `env.*` (global workflow variables). Essential for managing safe, auditable multi-environment CI/CD pipelines.
 
+### 10. Custom Composite Actions (`10-custom-composite-actions/workflows/01-custom-actions-demo.yml`)
+- **Composite action**: `docker-build-push` - Builds and pushes Docker images to Docker Hub with login, build, and push steps in one reusable action
+- **Composite action**: `generate-build-info` - Generates build metadata information file with repository, branch, commit SHA, and run details
+- **Input patterns**: Uses `vars.*` for non-sensitive config (repo Variables), `secrets.*` for sensitive data (repo Secrets), and `env.*` for global workflow variables
+- **Docker build and push**: `push: true` pushes container image to Docker Hub with version tagging via `${{ vars.DOCKERHUB_USERNAME }}/${{ env.APPLICATION_NAME }}-${{ github.sha }}` and `:latest`
+- **Smoke test with retry logic**: `curl --fail --retry 5 --retry-all-errors --retry-delay 2 http://localhost:5000/health` validates container health post-deployment
+- **Custom composite action folder**: `10-custom-composite-actions/` contains reusable actions that can be called from other workflows using `uses: ./.github/composite-actions/`
+- **Purpose**: Demonstrates GitHub Actions composite actions for code reuse and workflow modularization. Shows how to create composite actions with inputs, outputs, and step encapsulation. Essential for reducing duplication in CI/CD pipelines and creating modular, maintainable workflow architectures.
+- **Key takeaway**: Use `using: composite` in action definitions to create reusable workflows. Pass inputs from workflow variables/secrets. Call composite actions from other workflows using `uses: ./.github/composite-actions/`. Modularize repetitive CI/CD logic into focused, testable actions. Critical for maintaining large CI/CD pipelines and promoting code reuse across projects.
+
 ---
 
 ## GitHub Actions Concepts Summary
@@ -188,7 +199,12 @@ This approach allows iterative learning without cluttering the root workflow fil
 - **Current**: `07-artifacts-and-caching/workflows/02-caching-demo.yml` now holds the caching workflow
 - **Pattern**: Caching key strategies (`hashFiles` + `restore-keys`) and cache invalidation logic have been documented in the module-specific workflow for reuse and reference
 
-This evolution ensures the root `ci.yml` remains a clean template for new module experimentation, while completed patterns migrate to their dedicated learning folders.
+### Composite Actions Workflow Evolution
+- **Previous**: `.github/actions/` held the composite action definitions (before moving to module folder)
+- **Current**: `.github/composite-actions/` and `10-custom-composite-actions/` now hold the composite action definitions
+- **Pattern**: Composite action definitions and their consuming workflows have been migrated to module-specific folders for reuse and reference
+
+This evolution ensures the root `.github/actions/` and `10-custom-actions/` remain clean templates for new module experimentation, while completed patterns migrate to their dedicated learning folders.
 
 ---
 
@@ -201,4 +217,4 @@ This evolution ensures the root `ci.yml` remains a clean template for new module
 
 ---
 
-*This README is updated after completing each module. Last updated: 2026-12-21*
+*This README is updated after completing each module. Last updated: 2026-12-23*

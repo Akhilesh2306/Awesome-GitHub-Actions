@@ -26,6 +26,7 @@ ENV/
 # Distribution / packaging
 build/
 dist/
+!.github/actions/javascript-actions/*/dist/
 *.egg-info/
 .eggs/
 

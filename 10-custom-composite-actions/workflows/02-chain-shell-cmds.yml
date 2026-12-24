@@ -22,8 +22,8 @@ jobs:
       # The action generates a build-info.txt file and provides its path as an output
       - name: Generate Build Information
         id: build-info # IDs the step so its outputs can be referenced by subsequent steps
-        uses: ./.github/composite-actions/generate-build-info
-        # Calls the composite action from the .github/composite-actions directory
+        uses: ./.github/actions/composite-actions/generate-build-info
+        # Calls the composite action from the .github/actions/composite-actions directory
         with:
           # Name of the application being built or deployed
           # Provided as a workflow input

@@ -207,7 +207,7 @@ flowchart LR
 
 ### 10 - Custom Composite Actions
 
-Actions live in `.github/composite-actions/`:
+Actions live in `.github/actions/composite-actions/`:
 
 | Action | Purpose |
 |---|---|
@@ -304,9 +304,10 @@ Actions live in `.github/composite-actions/`:
 .
 ├── .github/
 │   ├── workflows/ci.yml            # Active scratchpad workflow
-│   └── composite-actions/          # Custom composite actions (module 10)
-│       ├── docker-build-push/
-│       └── generate-build-info/
+│   └── actions/
+│       └── composite-actions/      # Custom composite actions (module 10)
+│           ├── docker-build-push/
+│           └── generate-build-info/
 ├── 01-basics/workflows/
 ├── 02-actions/                     # app.py, Dockerfile, workflows/
 ├── 03-filters-variables-expressions-contexts/

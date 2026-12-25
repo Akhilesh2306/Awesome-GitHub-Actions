@@ -1,0 +1,21 @@
+# Metadata for the Docker container action
+# Workflows call it with: uses: ./.github/actions/docker-actions
+name: Docker System Information
+description: Demo basic Docker Action
+
+inputs:
+  name:
+    description: Display Name
+    # Required input: name shown in the welcome message
+    required: true
+
+runs:
+  # Docker action: the runner builds the image and runs the step inside a container
+  using: docker
+  # Build the image from the Dockerfile in this folder (path is relative to action.yml)
+  image: Dockerfile
+
+  # Arguments passed to the container ENTRYPOINT
+  # inputs.name arrives in entrypoint.sh as $1
+  args:
+    - ${{ inputs.name }}

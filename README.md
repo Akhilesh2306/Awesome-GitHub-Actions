@@ -1,10 +1,10 @@
 # Learning GitHub Actions
 
-A hands-on, module-by-module record of my work learning **GitHub Actions**, from first workflow triggers to Docker CI/CD pipelines with environments, reusable workflows and custom composite actions.
+A hands-on, module-by-module record of my work learning **GitHub Actions**, from first workflow triggers to Docker CI/CD pipelines with environments, reusable workflows and custom composite, JavaScript and Docker actions.
 
 Each module has a small Flask app, a Dockerfile where needed, and the workflows I wrote and ran on GitHub.
 
-**Tech used:** GitHub Actions · Docker / Buildx · Docker Hub · Python 3.12 · Flask · pytest · uv
+**Tech used:** GitHub Actions · Docker / Buildx · Docker Hub · Python 3.12 · Flask · pytest · uv · Node.js 24 · `@actions/core` / `@actions/github` · ncc
 
 ---
 
@@ -24,6 +24,7 @@ Each module has a small Flask app, a Dockerfile where needed, and the workflows 
   - [08 - Matrix Strategy](#08---matrix-strategy)
   - [09 - Environments](#09---environments)
   - [10 - Custom Composite Actions](#10---custom-composite-actions)
+  - [11 - JavaScript and Docker Actions](#11---javascript-and-docker-actions)
 - [Concept Cheat Sheet](#concept-cheat-sheet)
 - [Best Practices Applied](#best-practices-applied)
 - [Repository Structure](#repository-structure)
@@ -40,6 +41,7 @@ Each module has a small Flask app, a Dockerfile where needed, and the workflows 
 - Used **matrix builds** to test across 2 operating systems × 3 Python versions
 - Set up **branch-gated deployments** to `dev` and `prod` GitHub Environments
 - Wrote **custom composite actions** to remove duplicated build and push logic
+- Built a **JavaScript action** (Node 24, bundled with ncc) and a **Docker container action** from scratch
 
 ---
 
@@ -56,6 +58,7 @@ flowchart LR
     G --> H[08 Matrix]
     H --> I[09 Environments]
     I --> J[10 Composite Actions]
+    J --> K[11 JS & Docker Actions]
 ```
 
 | # | Module | Topic | Status |
@@ -70,6 +73,7 @@ flowchart LR
 | 08 | [Matrix Strategy](08-matrix-strategy) | Multi-OS × multi-Python testing | Complete |
 | 09 | [Environments](09-environments) | GitHub Environments, branch-gated deploys | Complete |
 | 10 | [Custom Composite Actions](10-custom-composite-actions) | Reusable composite actions | Complete |
+| 11 | [JavaScript and Docker Actions](11-javascript-docker-actions) | Custom JavaScript (Node) and Docker container actions | In progress |
 
 ---
 
@@ -221,6 +225,44 @@ Actions live in `.github/actions/composite-actions/`:
 
 **Key takeaway:** `runs.using: composite` packages repeated steps into one action with its own inputs and outputs.
 
+### 11 - JavaScript and Docker Actions
+
+Two custom actions written from scratch, both stored under `.github/actions/`:
+
+| Action | Type | What it does |
+|---|---|---|
+| `javascript-actions/workflow-summary` | JavaScript (`using: node24`) | Reads the `name` input, logs repository and run details in a collapsible group, and sets a `greeting` output |
+| `docker-actions` | Docker (`using: docker`) | Builds an Alpine image, passes `inputs.name` to `entrypoint.sh` as `$1`, and prints a welcome message plus container details |
+
+| Workflow | What it shows |
+|---|---|
+| `01-js-action-demo.yml` | `workflow_dispatch` input forwarded to the JS action, then the `greeting` output read with `steps.summary.outputs.greeting` |
+| `.github/workflows/ci.yml` (current) | Docker Action Demo: checks out the repo and runs `./.github/actions/docker-actions` |
+
+**How the JavaScript action is built** (full guide: [`build-process.md`](11-javascript-docker-actions/build-process.md)):
+
+```mermaid
+flowchart LR
+    S["index.js<br/>@actions/core + @actions/github"] --> B["npm run build<br/>(ncc)"]
+    B --> D["dist/index.js<br/>committed"]
+    D --> R["Runner executes<br/>runs.main"]
+```
+
+- `@actions/core` reads inputs (`getInput`), sets outputs (`setOutput`), groups logs and fails the step (`setFailed`)
+- `@actions/github` provides `github.context` (repo, workflow, event, actor, SHA)
+- The runner doesn't run `npm install`, so `ncc` bundles all dependencies into `dist/index.js`, which is committed
+
+**How the Docker action runs:**
+
+```mermaid
+flowchart LR
+    A["action.yml<br/>image: Dockerfile"] --> I["Runner builds<br/>Alpine image"]
+    I --> C["Container starts<br/>ENTRYPOINT entrypoint.sh"]
+    C --> O["args → $1<br/>workspace at /github/workspace"]
+```
+
+**Key takeaway:** JavaScript actions start fast and can call the GitHub API, but need a bundled `dist/`. Docker actions can use any language or tools, but run only on Linux runners and add image build time to each job.
+
 ---
 
 ## Concept Cheat Sheet
@@ -275,6 +317,16 @@ Actions live in `.github/actions/composite-actions/`:
 | Actions | `upload-artifact` / `download-artifact` | `actions/cache` |
 | Retention | 90 days by default | Evicted after 7 days unused |
 
+### Action Types
+
+| | Composite | JavaScript | Docker |
+|---|---|---|---|
+| `runs.using` | `composite` | `node24` | `docker` |
+| Entry point | `steps:` list | `main:` (bundled JS) | `image:` (Dockerfile or image) |
+| Runners | All | All | Linux only |
+| Startup | Fast | Fast | Slower (image build/pull) |
+| Best for | Chaining existing steps | Logic + GitHub API via toolkit | Custom tools or languages |
+
 ### Docker Actions Used
 
 | Action | Role |
@@ -295,6 +347,8 @@ Actions live in `.github/actions/composite-actions/`:
 6. **Cache dependencies** with hash-based keys and `restore-keys` fallbacks.
 7. **Use `fail-fast: false`** in matrices to see every failing combination.
 8. **Don't repeat yourself.** Use reusable workflows for pipelines and composite actions for repeated steps.
+9. **Commit the bundle, not `node_modules`.** For JavaScript actions, `ncc` packs dependencies into `dist/index.js`.
+10. **Pass user input via `env:` in `run:` steps**, not by inlining `${{ }}` into the shell, to avoid script injection.
 
 ---
 
@@ -305,9 +359,12 @@ Actions live in `.github/actions/composite-actions/`:
 ├── .github/
 │   ├── workflows/ci.yml            # Active scratchpad workflow
 │   └── actions/
-│       └── composite-actions/      # Custom composite actions (module 10)
-│           ├── docker-build-push/
-│           └── generate-build-info/
+│       ├── composite-actions/      # Custom composite actions (module 10)
+│       │   ├── docker-build-push/
+│       │   └── generate-build-info/
+│       ├── javascript-actions/     # Custom JavaScript actions (module 11)
+│       │   └── workflow-summary/   # action.yml, index.js, dist/
+│       └── docker-actions/         # Docker container action (module 11)
 ├── 01-basics/workflows/
 ├── 02-actions/                     # app.py, Dockerfile, workflows/
 ├── 03-filters-variables-expressions-contexts/
@@ -318,6 +375,7 @@ Actions live in `.github/actions/composite-actions/`:
 ├── 08-matrix-strategy/
 ├── 09-environments/
 ├── 10-custom-composite-actions/
+├── 11-javascript-docker-actions/   # build-process.md, workflows/
 ├── pyproject.toml
 └── uv.lock
 ```
@@ -334,6 +392,11 @@ uv sync
 pip install -r 08-matrix-strategy/app/requirements.txt
 python 08-matrix-strategy/app/app.py
 curl http://localhost:5000/health
+
+# Rebuild the JavaScript action after editing index.js
+cd .github/actions/javascript-actions/workflow-summary
+npm install
+npm run build   # regenerates dist/index.js; commit it
 ```
 
 ---
@@ -346,4 +409,4 @@ curl http://localhost:5000/health
 
 ---
 
-*Last updated: 2026-12-23*
+*Last updated: 2026-12-25*

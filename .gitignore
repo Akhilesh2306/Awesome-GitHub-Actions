@@ -85,3 +85,6 @@ yarn-debug.log*
 
 # Private AI coding instructions
 AGENTS.md
+
+# CoCo local engineering kit (local-only)
+.cortex/

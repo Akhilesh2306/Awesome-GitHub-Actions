@@ -1,5 +1,5 @@
 name: GitHub Actions Concurrency Demo
-# Demonstrates how overlapping runs of the same workflow behave
+# Demonstrates how a concurrency group controls overlapping runs of the same workflow
 # A long-running step makes it easy to trigger a second run while the first is still in progress
 
 on:
@@ -11,9 +11,15 @@ on:
     # Manual trigger from the Actions tab - useful to start several runs back to back
     workflow_dispatch:
 
-# Note: no `concurrency:` block is defined yet, so overlapping runs execute in parallel
-# A concurrency group (e.g. `group: ${{ github.workflow }}-${{ github.ref }}`) would queue
-# them instead, and `cancel-in-progress: true` would cancel the older run
+# Concurrency control - only one run per group can be in progress at a time
+concurrency:
+    # Group = workflow name + branch ref, e.g. "GitHub Actions Concurrency Demo-refs/heads/main"
+    # Runs on different branches get different groups, so they don't block each other
+    group: ${{ github.workflow }}-${{ github.ref }}
+    # true  = a new run cancels the in-progress run in the same group
+    # false = the new run waits as pending until the current one finishes
+    #         (only the latest pending run is kept; older pending runs are cancelled)
+    cancel-in-progress: true
 
 jobs:
     concurrency-job:
@@ -30,7 +36,7 @@ jobs:
                   echo "Commit SHA: ${{ github.sha }}"
 
             # Step 2 - Keep the job busy for 2 minutes
-            # Gives time to trigger another run and watch how the runs overlap
+            # Gives time to trigger another run and watch this one get cancelled
             - name: Simulate a Long-Running Task
               run: |
                   echo "Long-running task started"
